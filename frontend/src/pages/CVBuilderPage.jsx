@@ -18,7 +18,7 @@ const emptyEdu = () => ({
 })
 
 const initialCV = {
-  personal: { name: '', email: '', phone: '', location: '', linkedin: 'www.linkedin.com/in/tomáš-jenčík-1b7021243', github: 'https://github.com/xjencikt', website: '' },
+  personal: { name: '', email: '', phone: '', location: '', linkedin: '', github: '', website: '' },
   summary: '',
   experience: [],
   education: [],
@@ -96,83 +96,79 @@ function TextArea({ label, value, onChange, placeholder, rows = 3 }) {
 }
 
 // ── CV Preview ────────────────────────────────────────────────────────────────
+const cvFont = "'Times New Roman', Times, serif"
+
+const sectionStyle = {
+  fontSize: '10.5px',
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.13em',
+  color: '#111',
+  borderBottom: '1.5px solid #111',
+  paddingBottom: '3px',
+  marginBottom: '8px',
+}
+
 function CVPreview({ cv, polished }) {
   const p = cv.personal
   const skills = cv.skills.split(',').map(s => s.trim()).filter(Boolean)
   const summary = polished?.polished_summary || cv.summary
   const polishedMap = Object.fromEntries((polished?.polished_experience || []).map(e => [e.id, e.bullets]))
 
-  return (
-    <div className="cv-print-area bg-white text-stone-900 p-10 min-h-[700px] font-sans" style={{ fontFamily: 'Georgia, serif', fontSize: '13px', lineHeight: '1.5' }}>
+  const contactItems = [p.email, p.phone, p.location, p.linkedin, p.website].filter(Boolean)
 
-      {/* Header */}
-      <div style={{ position: 'relative' }} className="text-center mb-5 pb-4 border-b-2 border-stone-800">
-        {/* LinkedIn & GitHub icons — top-right corner */}
-        {(p.linkedin || p.github) && (
-          <div style={{ position: 'absolute', top: '2px', right: '0', display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {p.linkedin && (
-              <a href={p.linkedin.startsWith('http') ? p.linkedin : `https://${p.linkedin}`} target="_blank" rel="noopener noreferrer" style={{ color: '#0a66c2', display: 'flex', alignItems: 'center' }} title="LinkedIn">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
-                  <rect x="2" y="9" width="4" height="12"/>
-                  <circle cx="4" cy="4" r="2"/>
-                </svg>
-              </a>
-            )}
-            {p.github && (
-              <a href={p.github.startsWith('http') ? p.github : `https://${p.github}`} target="_blank" rel="noopener noreferrer" style={{ color: '#24292e', display: 'flex', alignItems: 'center' }} title="GitHub">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
-                </svg>
-              </a>
-            )}
-          </div>
-        )}
-        <h1 style={{ fontSize: '22px', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '4px' }}>
-          {p.name || 'Your Name'}
+  return (
+    <div
+      className="cv-print-area bg-white"
+      style={{ fontFamily: cvFont, fontSize: '11px', lineHeight: '1.5', color: '#111', padding: '40px 48px', minHeight: '700px' }}
+    >
+      {/* Name */}
+      <div style={{ textAlign: 'center', marginBottom: '6px' }}>
+        <h1 style={{ fontSize: '22px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', margin: 0 }}>
+          {p.name || 'YOUR NAME'}
         </h1>
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-stone-600" style={{ fontSize: '12px' }}>
-          {p.email && <span>{p.email}</span>}
-          {p.phone && <span>{p.phone}</span>}
-          {p.location && <span>{p.location}</span>}
-          {p.website && <span>{p.website}</span>}
-        </div>
       </div>
+
+      {/* Contact row */}
+      {contactItems.length > 0 && (
+        <div style={{ textAlign: 'center', fontSize: '10px', color: '#333', marginBottom: '4px' }}>
+          {contactItems.join('  |  ')}
+        </div>
+      )}
+
+      {/* Full-width rule under header */}
+      <div style={{ borderBottom: '2px solid #111', marginBottom: '14px', marginTop: '8px' }} />
 
       {/* Summary */}
       {summary && (
-        <div className="mb-5">
-          <h2 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #888', paddingBottom: '2px', marginBottom: '6px' }}>
-            Professional Summary
-          </h2>
-          <p style={{ textAlign: 'justify' }}>{summary}</p>
+        <div style={{ marginBottom: '14px' }}>
+          <h2 style={sectionStyle}>Summary</h2>
+          <p style={{ margin: 0, textAlign: 'justify' }}>{summary}</p>
         </div>
       )}
 
       {/* Experience */}
       {cv.experience.length > 0 && (
-        <div className="mb-5">
-          <h2 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #888', paddingBottom: '2px', marginBottom: '6px' }}>
-            Experience
-          </h2>
+        <div style={{ marginBottom: '14px' }}>
+          <h2 style={sectionStyle}>Experience</h2>
           {cv.experience.map(exp => {
             const bullets = polishedMap[exp.id]
             const dateRange = [exp.startDate, exp.current ? 'Present' : exp.endDate].filter(Boolean).join(' – ')
             return (
-              <div key={exp.id} className="mb-4">
-                <div className="flex justify-between items-baseline">
-                  <span style={{ fontWeight: 700 }}>{exp.title || 'Job Title'}</span>
-                  <span style={{ fontSize: '12px', color: '#555' }}>{dateRange}</span>
+              <div key={exp.id} style={{ marginBottom: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span style={{ fontWeight: 700, fontSize: '11.5px' }}>{exp.title || 'Job Title'}</span>
+                  <span style={{ fontSize: '10px', color: '#444', whiteSpace: 'nowrap', marginLeft: '8px' }}>{dateRange}</span>
                 </div>
-                <div style={{ fontStyle: 'italic', color: '#444', marginBottom: '4px' }}>
+                <div style={{ fontStyle: 'italic', color: '#444', fontSize: '10.5px', marginBottom: '4px' }}>
                   {[exp.company, exp.location].filter(Boolean).join(', ')}
                 </div>
                 {bullets ? (
-                  <ul style={{ paddingLeft: '16px', listStyleType: 'disc' }}>
+                  <ul style={{ margin: 0, paddingLeft: '18px' }}>
                     {bullets.map((b, i) => <li key={i} style={{ marginBottom: '2px' }}>{b}</li>)}
                   </ul>
                 ) : exp.description ? (
-                  <p>{exp.description}</p>
+                  <p style={{ margin: 0 }}>{exp.description}</p>
                 ) : null}
               </div>
             )
@@ -182,21 +178,19 @@ function CVPreview({ cv, polished }) {
 
       {/* Education */}
       {cv.education.length > 0 && (
-        <div className="mb-5">
-          <h2 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #888', paddingBottom: '2px', marginBottom: '6px' }}>
-            Education
-          </h2>
+        <div style={{ marginBottom: '14px' }}>
+          <h2 style={sectionStyle}>Education</h2>
           {cv.education.map(edu => {
             const dateRange = [edu.startDate, edu.endDate].filter(Boolean).join(' – ')
             return (
-              <div key={edu.id} className="mb-3">
-                <div className="flex justify-between items-baseline">
-                  <span style={{ fontWeight: 700 }}>{edu.degree || 'Degree'}</span>
-                  <span style={{ fontSize: '12px', color: '#555' }}>{dateRange}</span>
+              <div key={edu.id} style={{ marginBottom: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span style={{ fontWeight: 700, fontSize: '11.5px' }}>{edu.degree || 'Degree'}</span>
+                  <span style={{ fontSize: '10px', color: '#444', whiteSpace: 'nowrap', marginLeft: '8px' }}>{dateRange}</span>
                 </div>
-                <div style={{ fontStyle: 'italic', color: '#444' }}>
+                <div style={{ fontStyle: 'italic', color: '#444', fontSize: '10.5px' }}>
                   {[edu.school, edu.location].filter(Boolean).join(', ')}
-                  {edu.gpa && <span className="ml-2">GPA: {edu.gpa}</span>}
+                  {edu.gpa ? `  ·  GPA: ${edu.gpa}` : ''}
                 </div>
               </div>
             )
@@ -207,10 +201,8 @@ function CVPreview({ cv, polished }) {
       {/* Skills */}
       {skills.length > 0 && (
         <div>
-          <h2 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', borderBottom: '1px solid #888', paddingBottom: '2px', marginBottom: '6px' }}>
-            Skills
-          </h2>
-          <p>{skills.join(' · ')}</p>
+          <h2 style={sectionStyle}>Skills</h2>
+          <p style={{ margin: 0 }}>{skills.join('  ·  ')}</p>
         </div>
       )}
     </div>
@@ -279,19 +271,37 @@ export default function CVBuilderPage() {
 
   // ── Print / PDF ──
   function handleDownload() {
-    window.print()
+    const content = printRef.current.innerHTML
+    const win = window.open('', '_blank', 'width=900,height=1200')
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${cv.personal.name || 'CV'}</title>
+  <style>
+    @page { size: A4; margin: 15mm 18mm; margin-header: 0; margin-footer: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: white; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 2px; }
+    p { margin: 0; }
+    h1, h2 { margin: 0; }
+    .cv-print-area { min-height: unset !important; }
+  </style>
+</head>
+<body>${content}</body>
+</html>`)
+    win.document.close()
+    win.focus()
+    setTimeout(() => {
+      win.print()
+      win.close()
+    }, 300)
   }
 
   return (
     <>
       {/* Print CSS */}
-      <style>{`
-        @media print {
-          body { margin: 0 !important; background: white !important; }
-          .no-print { display: none !important; }
-          .cv-print-area { box-shadow: none !important; padding: 0 !important; }
-        }
-      `}</style>
 
       <div className="min-h-screen flex flex-col no-print-wrapper">
         <div className="no-print">
@@ -424,7 +434,7 @@ export default function CVBuilderPage() {
                 style={{ background: 'radial-gradient(circle at 38% 35%, #5fe8b0, #1a8c5c)', boxShadow: '0 4px 8px rgba(0,0,0,0.55)' }}>
                 <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'radial-gradient(circle at 40% 40%, rgba(255,255,255,0.6), rgba(255,255,255,0.1))' }} />
               </div>
-              <div className="paper-card-clean shadow-paper-lg" style={{ transform: 'rotate(0.3deg)', padding: 0, overflow: 'hidden' }}>
+              <div className="shadow-lg border border-stone-200 rounded" style={{ padding: 0, overflow: 'hidden', background: 'white' }}>
 
                 {/* Preview toolbar */}
                 <div className="no-print flex items-center justify-between px-5 py-3 border-b border-stone-200 bg-stone-50">

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import AuthCallback from './pages/AuthCallback'
 import AppPage from './pages/AppPage'
 import Dashboard from './components/Dashboard'
 import CVBuilderPage from './pages/CVBuilderPage'
@@ -52,6 +53,7 @@ export default function App() {
         <Routes location={location}>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route
             path="/app"
             element={

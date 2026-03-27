@@ -2,9 +2,12 @@ import base64
 import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import urlencode
 
 import bcrypt as _bcrypt
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
 from pydantic import BaseModel, EmailStr
@@ -15,6 +18,10 @@ from app.api.deps import get_current_user
 from app.config import settings
 from app.db.database import get_db
 from app.models.user import User
+
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -153,3 +160,69 @@ async def get_me(current_user: User = Depends(get_current_user)):
         credits=current_user.credits,
         plan=current_user.plan,
     )
+
+
+@router.get("/google")
+async def google_login():
+    """Redirect the browser to Google's OAuth consent screen."""
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=501, detail="Google OAuth is not configured.")
+    params = {
+        "client_id": settings.GOOGLE_CLIENT_ID,
+        "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "access_type": "offline",
+        "prompt": "select_account",
+    }
+    return RedirectResponse(f"{GOOGLE_AUTH_URL}?{urlencode(params)}")
+
+
+@router.get("/google/callback")
+async def google_callback(
+    code: Optional[str] = None,
+    error: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    if error or not code:
+        return RedirectResponse(f"{settings.FRONTEND_URL}/login?error=google_{error or 'cancelled'}")
+    """Exchange the Google auth code for a user session and redirect to the frontend."""
+    async with httpx.AsyncClient() as client:
+        token_resp = await client.post(GOOGLE_TOKEN_URL, data={
+            "code": code,
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "client_secret": settings.GOOGLE_CLIENT_SECRET,
+            "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+            "grant_type": "authorization_code",
+        })
+        if token_resp.status_code != 200:
+            raise HTTPException(status_code=400, detail="Failed to exchange Google auth code.")
+        token_data = token_resp.json()
+
+        userinfo_resp = await client.get(GOOGLE_USERINFO_URL, headers={
+            "Authorization": f"Bearer {token_data['access_token']}"
+        })
+        if userinfo_resp.status_code != 200:
+            raise HTTPException(status_code=400, detail="Failed to fetch Google user info.")
+        userinfo = userinfo_resp.json()
+
+    email = userinfo.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="Google account has no email address.")
+
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+
+    existing_password_user = user is not None and bool(user.hashed_password)
+
+    if not user:
+        user = User(email=email, hashed_password=None, credits=3, plan="free")
+        db.add(user)
+        await db.flush()
+        await db.refresh(user)
+
+    token = _create_access_token(subject=str(user.id))
+    redirect_url = f"{settings.FRONTEND_URL}/auth/callback?token={token}"
+    if existing_password_user:
+        redirect_url += "&existing=true"
+    return RedirectResponse(redirect_url)
