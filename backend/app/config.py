@@ -1,0 +1,23 @@
+from pydantic_settings import BaseSettings
+from typing import Optional
+
+
+class Settings(BaseSettings):
+    ANTHROPIC_API_KEY: str
+    DATABASE_URL: str
+    REDIS_URL: str = "redis://localhost:6379"
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_PRICE_ID_PAYG: str = ""
+    STRIPE_PRICE_ID_PRO: str = ""
+    FRONTEND_URL: str = "http://localhost:5173"
+    SECRET_KEY: str = "change-me-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7
+
+    model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8"}
+
+
+settings = Settings()

@@ -1,0 +1,327 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* ── Cork board surround ── */
+  html {
+    scroll-behavior: smooth;
+    background-color: #d4a855;
+    background-image:
+      /* tiling cork dot pattern — repeats every 36x36px so dots appear in the 20px border */
+      radial-gradient(circle 2.5px at  5px  4px, rgba(80,42,10,0.75) 0%, transparent 100%),
+      radial-gradient(circle 1.5px at 18px  2px, rgba(100,58,18,0.60) 0%, transparent 100%),
+      radial-gradient(circle 2px   at 30px  8px, rgba(70,35,8,0.70)  0%, transparent 100%),
+      radial-gradient(circle 1.5px at  9px 14px, rgba(110,65,20,0.55) 0%, transparent 100%),
+      radial-gradient(circle 3px   at 24px 18px, rgba(80,42,10,0.65) 0%, transparent 100%),
+      radial-gradient(circle 1.5px at  2px 26px, rgba(90,50,15,0.60) 0%, transparent 100%),
+      radial-gradient(circle 2px   at 14px 30px, rgba(70,35,8,0.70)  0%, transparent 100%),
+      radial-gradient(circle 2.5px at 33px 28px, rgba(100,58,18,0.65) 0%, transparent 100%);
+    background-size: 36px 36px;
+  }
+
+  /* ── Blackboard body ── */
+  body {
+    @apply font-sans antialiased;
+    min-height: 100vh;
+    margin: 20px;
+    border-radius: 4px;
+    background-color: #1a3828;
+    background-image:
+      /* subtle chalk dust noise */
+      radial-gradient(ellipse at 20% 50%, rgba(255,255,255,0.015) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,255,255,0.01) 0%, transparent 50%),
+      /* faint horizontal chalk lines */
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 27px,
+        rgba(255,255,255,0.035) 27px,
+        rgba(255,255,255,0.035) 28px
+      );
+    color: #e8e4d9;
+    /* blackboard frame shadow */
+    box-shadow:
+      inset 0 0 0 5px #0d1a10,
+      0 0 0 1px rgba(0,0,0,0.5),
+      0 8px 40px rgba(0,0,0,0.6),
+      0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-chalk font-semibold;
+    letter-spacing: 0.01em;
+  }
+}
+
+@layer components {
+
+  /* ── Pushpin decoration ─────────────────────────────────────────────────── */
+  .pin {
+    @apply absolute -top-3.5 left-1/2 -translate-x-1/2 z-10
+           w-7 h-7 rounded-full
+           flex items-center justify-center;
+    background: radial-gradient(circle at 38% 35%, #ff8080, #cc1111);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.55), inset 0 1px 2px rgba(255,255,255,0.25);
+  }
+  .pin::after {
+    content: '';
+    @apply w-2.5 h-2.5 rounded-full;
+    background: radial-gradient(circle at 40% 40%, rgba(255,255,255,0.6), rgba(255,255,255,0.1));
+  }
+
+  .pin-blue {
+    background: radial-gradient(circle at 38% 35%, #6eb5d4, #2a6e9a);
+  }
+  .pin-yellow {
+    background: radial-gradient(circle at 38% 35%, #f9d97a, #c8890a);
+  }
+  .pin-green {
+    background: radial-gradient(circle at 38% 35%, #5fe8b0, #1a8c5c);
+  }
+
+  /* ── Paper card ─────────────────────────────────────────────────────────── */
+  .paper-card {
+    @apply relative rounded-sm pt-8 pb-6 px-6;
+    background-color: #fef9ec;
+    color: #2c2416;
+    box-shadow:
+      0 6px 20px rgba(0,0,0,0.5),
+      0 2px 4px rgba(0,0,0,0.3),
+      inset 0 0 0 1px rgba(0,0,0,0.08);
+    /* left ruled margin line */
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 23px,
+      #d4c8a0 23px,
+      #d4c8a0 24px
+    );
+    background-size: 100% 24px;
+    background-position: 0 48px;
+  }
+
+  /* Paper card without lines */
+  .paper-card-clean {
+    @apply relative rounded-sm pt-8 pb-6 px-6;
+    background-color: #fef9ec;
+    color: #2c2416;
+    box-shadow:
+      0 6px 20px rgba(0,0,0,0.5),
+      0 2px 4px rgba(0,0,0,0.3),
+      inset 0 0 0 1px rgba(0,0,0,0.08);
+  }
+
+  /* ── Chalk heading text on board ───────────────────────────────────────── */
+  .chalk-text {
+    @apply font-chalk text-chalk;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.2), 0 0 8px rgba(232,228,217,0.15);
+  }
+
+  .chalk-text-yellow {
+    @apply font-chalk text-chalk-yellow;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.3), 0 0 10px rgba(245,217,78,0.2);
+  }
+
+  /* ── Chalk underline decoration ────────────────────────────────────────── */
+  .chalk-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .chalk-underline::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #f5d94e;
+    border-radius: 2px;
+    opacity: 0.8;
+    transform: skewX(-2deg);
+  }
+
+  /* ── Buttons ────────────────────────────────────────────────────────────── */
+  .btn-chalk {
+    @apply inline-flex items-center justify-center gap-2
+           px-5 py-2.5 rounded
+           font-chalk font-semibold text-base
+           transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: #f5d94e;
+    color: #1a2e10;
+    box-shadow: 0 3px 0 #b8a020, 0 4px 6px rgba(0,0,0,0.3);
+  }
+  .btn-chalk:hover:not(:disabled) {
+    background-color: #f9e47a;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 #b8a020, 0 5px 8px rgba(0,0,0,0.3);
+  }
+  .btn-chalk:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #b8a020, 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .btn-chalk-outline {
+    @apply inline-flex items-center justify-center gap-2
+           px-5 py-2.5 rounded
+           font-chalk font-semibold text-base
+           transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    color: #e8e4d9;
+    border: 2px dashed rgba(232,228,217,0.5);
+    background: transparent;
+  }
+  .btn-chalk-outline:hover:not(:disabled) {
+    border-color: rgba(232,228,217,0.85);
+    background: rgba(255,255,255,0.06);
+  }
+
+  .btn-paper {
+    @apply inline-flex items-center justify-center gap-2
+           px-5 py-2.5 rounded
+           font-sans font-medium text-sm
+           transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: #fef9ec;
+    color: #2c2416;
+    box-shadow: 0 2px 0 #c4a84a, 0 3px 6px rgba(0,0,0,0.3);
+    border: 1px solid #d4c8a0;
+  }
+  .btn-paper:hover:not(:disabled) {
+    background-color: #fffdf5;
+    transform: translateY(-1px);
+  }
+  .btn-paper:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #c4a84a;
+  }
+
+  .btn-paper-sm {
+    @apply btn-paper text-xs py-1.5 px-3;
+  }
+
+  /* ── Notebook input ─────────────────────────────────────────────────────── */
+  .chalk-input {
+    @apply w-full px-4 py-2.5 rounded
+           font-sans text-sm
+           focus:outline-none transition duration-150;
+    background-color: #fef9ec;
+    color: #2c2416;
+    border: 1px solid #d4c8a0;
+    border-bottom: 2px solid #b8a060;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+  }
+  .chalk-input:focus {
+    border-color: #b8a060;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.06), 0 0 0 3px rgba(245,217,78,0.25);
+  }
+  .chalk-input::placeholder {
+    color: #b0a880;
+    font-style: italic;
+  }
+
+  /* ── Label on paper ─────────────────────────────────────────────────────── */
+  .paper-label {
+    @apply block text-sm font-semibold mb-1.5;
+    color: #4a3820;
+  }
+
+  /* ── Board label (chalk on board) ──────────────────────────────────────── */
+  .board-label {
+    @apply block font-chalk font-semibold text-chalk-dim mb-1.5;
+    font-size: 1rem;
+  }
+
+  /* ── Badge / tag ────────────────────────────────────────────────────────── */
+  .chalk-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  /* ── Tab bar (sticky note tabs) ─────────────────────────────────────────── */
+  .tab-bar {
+    @apply flex gap-1;
+  }
+
+  .tab-note {
+    @apply px-4 py-2 rounded-t-lg text-sm font-medium transition-colors duration-150 font-sans;
+  }
+  .tab-note-active {
+    background-color: #fef9ec;
+    color: #2c2416;
+    box-shadow: 0 -2px 0 #f5d94e;
+  }
+  .tab-note-inactive {
+    background: rgba(255,255,255,0.08);
+    color: #b0aa98;
+  }
+  .tab-note-inactive:hover {
+    background: rgba(255,255,255,0.12);
+    color: #e8e4d9;
+  }
+
+  /* ── Section divider (chalk line on board) ─────────────────────────────── */
+  .chalk-divider {
+    @apply my-6;
+    border: none;
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      rgba(232,228,217,0.3) 10%,
+      rgba(232,228,217,0.3) 90%,
+      transparent
+    );
+  }
+
+  /* ── Board frame header ─────────────────────────────────────────────────── */
+  .board-frame {
+    background-color: #0d1a10;
+    border-bottom: 4px solid #1a2e18;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  /* ── Credit badge on board ──────────────────────────────────────────────── */
+  .credit-badge {
+    @apply flex items-center gap-1.5 px-3 py-1.5 rounded-full font-chalk text-sm;
+    background: rgba(245,217,78,0.12);
+    border: 1px dashed rgba(245,217,78,0.5);
+    color: #f5d94e;
+  }
+  .credit-badge-empty {
+    background: rgba(230,57,70,0.12);
+    border: 1px dashed rgba(230,57,70,0.5);
+    color: #f08090;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245,217,78,0.3) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgba(245,217,78,0.3);
+    border-radius: 3px;
+  }
+}
+
+
+/* ── react-diff-viewer board theme ── */
+.diff-viewer-wrapper pre {
+  font-size: 0.8125rem !important;
+  line-height: 1.6 !important;
+}

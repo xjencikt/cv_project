@@ -1,0 +1,84 @@
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import AppPage from './pages/AppPage'
+import Dashboard from './components/Dashboard'
+import CVBuilderPage from './pages/CVBuilderPage'
+
+// ── Protected route wrapper ──────────────────────────────────────────────────
+function ProtectedRoute({ children }) {
+  const token = localStorage.getItem('token')
+  if (!token) {
+    return <Navigate to="/login" replace />
+  }
+  return children
+}
+
+// ── 404 page ─────────────────────────────────────────────────────────────────
+function NotFound() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-center">
+        <p className="text-8xl font-bold text-slate-700">404</p>
+        <h1 className="mt-4 text-2xl font-semibold text-slate-300">Page not found</h1>
+        <p className="mt-2 text-slate-500">The page you're looking for doesn't exist.</p>
+        <a href="/" className="mt-6 btn-primary inline-block">Go home</a>
+      </div>
+    </div>
+  )
+}
+
+// ── Page transition variants ──────────────────────────────────────────────────
+const variants = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit:    { opacity: 0, y: -10 },
+}
+
+export default function App() {
+  const location = useLocation()
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        variants={variants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={{ duration: 0.22, ease: 'easeInOut' }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute>
+                <AppPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cv"
+            element={
+              <ProtectedRoute>
+                <CVBuilderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  )
+}
