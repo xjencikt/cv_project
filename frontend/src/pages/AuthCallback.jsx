@@ -30,7 +30,12 @@ export default function AuthCallback() {
       }
       navigate('/app', { replace: true })
     } else {
-      toast.error('Google sign-in failed. Please try again.')
+      const error = params.get('error')
+      if (error === 'not_registered') {
+        toast.error('No account found for this Google email. Please register first.')
+      } else {
+        toast.error('Google sign-in failed. Please try again.')
+      }
       navigate('/login', { replace: true })
     }
   }, [navigate, queryClient])

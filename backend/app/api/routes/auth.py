@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlencode
@@ -163,10 +164,11 @@ async def get_me(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/google")
-async def google_login():
+async def google_login(mode: str = "register"):
     """Redirect the browser to Google's OAuth consent screen."""
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(status_code=501, detail="Google OAuth is not configured.")
+    state = base64.urlsafe_b64encode(json.dumps({"mode": mode}).encode()).decode()
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
         "redirect_uri": settings.GOOGLE_REDIRECT_URI,
@@ -174,6 +176,7 @@ async def google_login():
         "scope": "openid email profile",
         "access_type": "offline",
         "prompt": "select_account",
+        "state": state,
     }
     return RedirectResponse(f"{GOOGLE_AUTH_URL}?{urlencode(params)}")
 
@@ -182,11 +185,21 @@ async def google_login():
 async def google_callback(
     code: Optional[str] = None,
     error: Optional[str] = None,
+    state: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
 ):
-    if error or not code:
-        return RedirectResponse(f"{settings.FRONTEND_URL}/login?error=google_{error or 'cancelled'}")
     """Exchange the Google auth code for a user session and redirect to the frontend."""
+    frontend_cb = f"{settings.FRONTEND_URL}/auth/callback"
+
+    if error or not code:
+        return RedirectResponse(f"{frontend_cb}?error=cancelled")
+
+    mode = "register"
+    if state:
+        try:
+            mode = json.loads(base64.urlsafe_b64decode(state)).get("mode", "register")
+        except Exception:
+            pass
     async with httpx.AsyncClient() as client:
         token_resp = await client.post(GOOGLE_TOKEN_URL, data={
             "code": code,
@@ -213,6 +226,9 @@ async def google_callback(
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
 
+    if mode == "login" and not user:
+        return RedirectResponse(f"{frontend_cb}?error=not_registered")
+
     existing_password_user = user is not None and bool(user.hashed_password)
 
     if not user:
@@ -222,7 +238,7 @@ async def google_callback(
         await db.refresh(user)
 
     token = _create_access_token(subject=str(user.id))
-    redirect_url = f"{settings.FRONTEND_URL}/auth/callback?token={token}"
+    redirect_url = f"{frontend_cb}?token={token}"
     if existing_password_user:
         redirect_url += "&existing=true"
     return RedirectResponse(redirect_url)

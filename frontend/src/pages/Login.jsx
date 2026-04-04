@@ -52,12 +52,12 @@ function PasswordInput({ id, label, value, onChange, placeholder = 'Enter passwo
 }
 
 // ── Google OAuth button ───────────────────────────────────────────────────────
-const GOOGLE_AUTH_URL = `${import.meta.env.VITE_API_URL || '/api'}/auth/google`
+const GOOGLE_AUTH_BASE = `${import.meta.env.VITE_API_URL || '/api'}/auth/google`
 
-function GoogleButton() {
+function GoogleButton({ mode }) {
   return (
     <a
-      href={GOOGLE_AUTH_URL}
+      href={`${GOOGLE_AUTH_BASE}?mode=${mode}`}
       className="flex items-center justify-center gap-3 w-full py-2.5 px-4 rounded-lg border transition-colors font-medium text-sm"
       style={{
         borderColor: '#c8b87a',
@@ -264,7 +264,7 @@ export default function Login() {
             </p>
           </div>
 
-          <GoogleButton />
+          <GoogleButton mode={tab === 'login' ? 'login' : 'register'} />
           <Divider />
           {tab === 'login' ? <LoginForm /> : <RegisterForm />}
 

@@ -22,21 +22,6 @@ function ChalkDecor() {
           .cly { stroke: #f5d94e; stroke-linecap: round; fill: none; }
         `}</style>
 
-        {/* Clip rect that animates from width=0 → full → back to 0, looping */}
-        <clipPath id="animChalkClip">
-          <rect x="-4" y="-38" height="56" width="0">
-            <animate
-              attributeName="width"
-              values="0;680;680;680;0;0"
-              keyTimes="0;0.38;0.62;0.80;0.98;1"
-              calcMode="spline"
-              keySplines="0.4 0 0.6 1; 0 0 1 1; 0 0 1 1; 0.5 0 0.8 1; 0 0 1 1"
-              dur="10s"
-              begin="2s"
-              repeatCount="indefinite"
-            />
-          </rect>
-        </clipPath>
       </defs>
 
       {/* ── TOP-LEFT: job hunt checklist ── */}
@@ -167,37 +152,7 @@ function ChalkDecor() {
         <text className="ck" fontSize="22" x="0" y="0">never stop learning</text>
       </g>
 
-      {/* ── ANIMATED: chalk writing, loops every 10s ── */}
-      <g transform="translate(108, 688) rotate(-2.5)">
-        {/* text revealed by animated clip */}
-        <g clipPath="url(#animChalkClip)">
-          <text className="cky" fontSize="30" x="0" y="0" opacity="0.58">
-            You're almost perfect, just need a perfect resume
-          </text>
-        </g>
-        {/* underline that draws with the text */}
-        <line x1="0" y1="14" x2="0" y2="14"
-          stroke="#e8e4d9" strokeWidth="2.2" strokeLinecap="round" opacity="0">
-          <animate
-            attributeName="x2"
-            values="0;560;560;560;0;0"
-            keyTimes="0;0.22;0.62;0.80;0.98;1"
-            calcMode="spline"
-            keySplines="0.5 0 0.7 1; 0 0 1 1; 0 0 1 1; 0.5 0 0.8 1; 0 0 1 1"
-            dur="10s"
-            begin="2s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="opacity"
-            values="0;0;0.45;0.45;0;0"
-            keyTimes="0;0.04;0.08;0.80;0.98;1"
-            dur="10s"
-            begin="2s"
-            repeatCount="indefinite"
-          />
-        </line>
-      </g>
+
     </svg>
   )
 }
@@ -223,21 +178,26 @@ function Pin({ color = 'red' }) {
 // ── Shared popup wrapper ───────────────────────────────────────────────────────
 function PreviewPopup({ label, children }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0,  scale: 1 }}
-      exit={{    opacity: 0, y: -6, scale: 0.97 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="absolute top-full left-1/2 -translate-x-1/2 mt-3 z-50 w-[340px]"
-      style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.5))' }}
-    >
-      <div className="mx-auto w-3 h-3 rotate-45 -mb-1.5 rounded-sm"
-        style={{ background: '#fef3c7', marginLeft: 'calc(50% - 6px)' }} />
-      <div className="rounded-sm px-5 py-4" style={{ background: '#fef3c7', border: '1px solid #d4c8a0' }}>
-        <p className="font-chalk text-xs font-bold text-amber-800 mb-3 uppercase tracking-wider">{label}</p>
-        {children}
-      </div>
-    </motion.div>
+    <div style={{
+      position: 'absolute', top: '100%', zIndex: 50,
+      left: '50%', transform: 'translateX(-50%)',
+      width: 'min(340px, 92vw)', marginTop: '12px',
+    }}>
+      <motion.div
+        initial={{ opacity: 0, y: -6, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0,  scale: 1 }}
+        exit={{    opacity: 0, y: -6, scale: 0.97 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.5))' }}
+      >
+        <div className="mx-auto w-3 h-3 rotate-45 -mb-1.5 rounded-sm"
+          style={{ background: '#fef3c7', marginLeft: 'calc(50% - 6px)' }} />
+        <div className="rounded-sm px-4 py-4" style={{ background: '#fef3c7', border: '1px solid #d4c8a0' }}>
+          <p className="font-chalk text-xs font-bold text-amber-800 mb-3 uppercase tracking-wider">{label}</p>
+          {children}
+        </div>
+      </motion.div>
+    </div>
   )
 }
 
@@ -302,23 +262,24 @@ function CoverLetterPreview() {
 }
 
 // ── Feature card (paper pinned to board) ──────────────────────────────────────
-function FeatureCard({ icon, title, description, pinColor, Preview }) {
-  const [hovered, setHovered] = useState(false)
+function FeatureCard({ icon, title, description, pinColor, Preview, rotation }) {
+  const [open, setOpen] = useState(false)
   return (
     <div
       className="relative pt-4"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onClick={() => setOpen(o => !o)}
     >
       <Pin color={pinColor} />
-      <div className="paper-card-clean shadow-paper-lg" style={{ transform: `rotate(${(Math.random() * 2 - 1).toFixed(2)}deg)` }}>
+      <div className="paper-card-clean shadow-paper-lg cursor-pointer" style={{ transform: `rotate(${rotation}deg)` }}>
         <div className="text-3xl mb-3">{icon}</div>
         <h3 className="font-chalk text-xl font-semibold text-amber-900 mb-2">{title}</h3>
         <p className="text-sm leading-relaxed text-stone-600">{description}</p>
-        {Preview && <p className="text-[10px] text-stone-400 mt-3 font-sans italic">hover to see example ↓</p>}
+        {Preview && <p className="text-[10px] text-stone-400 mt-3 font-sans italic">tap to see example ↓</p>}
       </div>
       <AnimatePresence>
-        {hovered && Preview && <Preview />}
+        {open && Preview && <Preview />}
       </AnimatePresence>
     </div>
   )
@@ -425,6 +386,7 @@ export default function Home() {
 
       {/* ── Hero — chalk on board ── */}
       <section className="relative overflow-hidden py-28 px-6">
+
         {/* chalk glow */}
         <div className="absolute inset-0 -z-10 pointer-events-none">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full"
@@ -470,7 +432,41 @@ export default function Home() {
       </section>
 
       {/* ── Features — papers pinned to board ── */}
-      <section className="py-20 px-6">
+      <section className="relative py-20 px-6">
+        {/* Animated chalk text — HTML so position matches layout at all sizes */}
+        <style>{`
+          @keyframes chalkReveal {
+            0%,100% { clip-path: inset(0 100% 0 0); opacity: 0; }
+            5%       { opacity: 0.58; }
+            38%,80%  { clip-path: inset(0 0% 0 0); opacity: 0.58; }
+            98%      { clip-path: inset(0 100% 0 0); opacity: 0; }
+          }
+          @keyframes chalkLine {
+            0%,4%,100% { width: 0; opacity: 0; }
+            8%,80%     { width: 100%; opacity: 0.45; }
+            98%        { width: 0; opacity: 0; }
+          }
+        `}</style>
+        <div aria-hidden="true" style={{
+          position: 'absolute', top: '-28px', left: '7.5%',
+          transform: 'rotate(-2.5deg)', pointerEvents: 'none', zIndex: 0,
+        }}>
+          <div style={{
+            fontFamily: "'Caveat', cursive",
+            fontSize: 'clamp(22px, 3vw, 30px)',
+            color: '#f5d94e', whiteSpace: 'nowrap', lineHeight: 1, paddingRight: '8px',
+            animation: 'chalkReveal 10s 2s infinite',
+            clipPath: 'inset(0 100% 0 0)', opacity: 0,
+          }}>
+            You're almost perfect, just need a perfect resume
+          </div>
+          <div style={{
+            height: '2px', background: '#e8e4d9', borderRadius: '2px',
+            width: 0, opacity: 0, marginTop: '4px',
+            animation: 'chalkLine 10s 2s infinite',
+          }} />
+        </div>
+
         <div className="max-w-6xl mx-auto">
           <h2 className="text-center font-chalk text-4xl chalk-text mb-4">
             Today's Lesson 📚
@@ -486,6 +482,7 @@ export default function Home() {
               description="Our AI rewrites your bullet points to match the job description, using keywords ATS systems scan for. A side-by-side diff shows every change."
               pinColor="red"
               Preview={RewritePreview}
+              rotation={-0.8}
             />
             <FeatureCard
               icon="🎯"
@@ -493,6 +490,7 @@ export default function Home() {
               description="Get a before-and-after ATS compatibility score. See which keywords you're missing and which you've nailed for this specific role."
               pinColor="blue"
               Preview={ATSPreview}
+              rotation={0.5}
             />
             <FeatureCard
               icon="✉️"
@@ -500,6 +498,7 @@ export default function Home() {
               description="Automatically generate a personalized cover letter tailored to the job posting. Copy, download, or print it in one click."
               pinColor="green"
               Preview={CoverLetterPreview}
+              rotation={-0.4}
             />
           </div>
         </div>
