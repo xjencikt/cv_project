@@ -36,9 +36,9 @@ function ChalkDecor() {
 
       {/* ── TOP-RIGHT: tech keywords circled ── */}
       <g opacity="0.16" transform="translate(1115,165)">
-        <text className="ck" fontSize="27" x="0" y="0" transform="rotate(1,0,0)">JavaScript</text>
-        <text className="ck" fontSize="20" x="18" y="34" transform="rotate(-1,18,34)">React · Node.js</text>
-        <text className="ck" fontSize="17" x="32" y="62" transform="rotate(2,32,62)">Python  ·  SQL</text>
+        <text className="ck" fontSize="27" textAnchor="middle" x="112" y="0" transform="rotate(1,112,0)">JavaScript</text>
+        <text className="ck" fontSize="20" textAnchor="middle" x="112" y="34" transform="rotate(-1,112,34)">React · Node.js</text>
+        <text className="ck" fontSize="17" textAnchor="middle" x="112" y="62" transform="rotate(2,112,62)">Python  ·  SQL</text>
         <ellipse cx="112" cy="28" rx="135" ry="50" className="cl" strokeWidth="1.5" strokeDasharray="8 5" opacity="0.5"/>
       </g>
 

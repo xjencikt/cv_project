@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7
+    # LangSmith tracing
+    LANGCHAIN_API_KEY: str = ""
+    LANGCHAIN_PROJECT: str = "tackboard-cv"
+    LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"
+    LANGCHAIN_TRACING_V2: str = "true"
 
     model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8"}
 
