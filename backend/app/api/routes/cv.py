@@ -1,7 +1,7 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +11,7 @@ from app.db.database import get_db
 from app.models.user import User
 from app.models.cv_polish import CVPolish
 from app.services import claude
+from app.services.pdf_parser import parse_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -173,3 +174,90 @@ async def get_cv_polish(
         "cv_input": polish.cv_input,
         "result": polish.result,
     }
+
+
+@router.post("/import-linkedin")
+async def import_linkedin_pdf(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """Parse a LinkedIn PDF export into structured CV form data. Free — no credit cost."""
+    if file.content_type not in ("application/pdf", "application/octet-stream"):
+        raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
+
+    raw_bytes = await file.read()
+    if len(raw_bytes) > 10 * 1024 * 1024:  # 10 MB guard
+        raise HTTPException(status_code=400, detail="File too large (max 10 MB).")
+
+    try:
+        text = await parse_pdf(raw_bytes)
+    except Exception as exc:
+        logger.exception("LinkedIn PDF parse failed: %s", exc)
+        raise HTTPException(status_code=422, detail="Could not extract text from this PDF.")
+
+    if not text.strip():
+        raise HTTPException(status_code=422, detail="PDF appears to be empty or image-only.")
+
+    prompt = f"""Extract structured CV data from this LinkedIn PDF export.
+Return ONLY a JSON object with this exact schema (use empty strings for missing fields):
+{{
+  "personal": {{
+    "name": "string",
+    "email": "string",
+    "phone": "string",
+    "location": "string",
+    "linkedin": "string",
+    "github": "string",
+    "website": "string"
+  }},
+  "summary": "string",
+  "experience": [
+    {{
+      "id": "string (generate a short random id like e1, e2)",
+      "title": "string",
+      "company": "string",
+      "location": "string",
+      "startDate": "string (e.g. Jan 2022)",
+      "endDate": "string (e.g. Mar 2024, or empty if current)",
+      "current": false,
+      "description": "string (combine all bullet points into a paragraph)"
+    }}
+  ],
+  "education": [
+    {{
+      "id": "string (generate a short random id like u1, u2)",
+      "degree": "string",
+      "school": "string",
+      "location": "string",
+      "startDate": "string",
+      "endDate": "string",
+      "gpa": "string"
+    }}
+  ],
+  "skills": "string (comma-separated list of all skills found)"
+}}
+
+LinkedIn PDF text:
+{text}"""
+
+    try:
+        import anthropic as _anthropic
+        from app.config import settings as _settings
+        _client = _anthropic.Anthropic(api_key=_settings.ANTHROPIC_API_KEY)
+        msg = _client.messages.create(
+            model="claude-sonnet-4-0",
+            max_tokens=4096,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        raw = msg.content[0].text.strip()
+        # Strip markdown fences if present
+        import re as _re
+        raw = _re.sub(r"^```(?:json)?\s*", "", raw)
+        raw = _re.sub(r"\s*```$", "", raw).strip()
+        import json as _json
+        data = _json.loads(raw)
+    except Exception as exc:
+        logger.exception("Claude LinkedIn parse failed: %s", exc)
+        raise HTTPException(status_code=502, detail="AI parsing failed. Please try again.")
+
+    return data

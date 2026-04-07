@@ -264,6 +264,30 @@ function CoverLetterPreview() {
   )
 }
 
+function LinkedInPreview() {
+  return (
+    <PreviewPopup label="🔗 How LinkedIn import works">
+      <ol className="space-y-2.5">
+        {[
+          { n: '1', text: 'Go to your LinkedIn profile' },
+          { n: '2', text: 'Click More → Save to PDF' },
+          { n: '3', text: 'Upload the PDF to TackBoard' },
+        ].map(({ n, text }) => (
+          <li key={n} className="flex items-center gap-2.5 text-xs text-stone-700">
+            <span className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style={{ background: '#0077b5' }}>{n}</span>
+            {text}
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3 pt-3 border-t border-amber-200 flex items-center gap-1.5">
+        <span className="text-green-600 text-xs font-bold">Free</span>
+        <span className="text-stone-400 text-xs">·</span>
+        <span className="text-xs text-stone-500">No credit used · Instant form fill</span>
+      </div>
+    </PreviewPopup>
+  )
+}
+
 // ── Feature card (paper pinned to board) ──────────────────────────────────────
 function FeatureCard({ icon, title, description, pinColor, Preview, rotation }) {
   const [open, setOpen] = useState(false)
@@ -478,7 +502,15 @@ export default function Home() {
             Three tools. One workflow. More interviews.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+            <FeatureCard
+              icon="🔗"
+              title="LinkedIn Import"
+              description="Download your LinkedIn profile as a PDF and upload it here. TackBoard fills your entire CV form in seconds — no copy-pasting."
+              pinColor="blue"
+              Preview={LinkedInPreview}
+              rotation={0.6}
+            />
             <FeatureCard
               icon="📝"
               title="Resume Rewriting"
@@ -491,7 +523,7 @@ export default function Home() {
               icon="🎯"
               title="ATS Score"
               description="Get a before-and-after ATS compatibility score. See which keywords you're missing and which you've nailed for this specific role."
-              pinColor="blue"
+              pinColor="yellow"
               Preview={ATSPreview}
               rotation={0.5}
             />

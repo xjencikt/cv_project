@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, Plus, Trash2, Sparkles, Download, FileText } from 'lucide-react'
+import { MapPin, LayoutDashboard, LogOut, Plus, Trash2, Sparkles, Download, FileText, Linkedin, Upload, X } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
-import { usePolishCV } from '../hooks/useCVBuilder'
+import { usePolishCV, useImportLinkedIn } from '../hooks/useCVBuilder'
 import toast from 'react-hot-toast'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -209,6 +209,121 @@ function CVPreview({ cv, polished }) {
   )
 }
 
+// ── LinkedIn Import Modal ─────────────────────────────────────────────────────
+function LinkedInImportModal({ onClose, onImport }) {
+  const [dragging, setDragging] = useState(false)
+  const inputRef = useRef()
+  const importMutation = useImportLinkedIn()
+
+  async function handleFile(file) {
+    if (!file || file.type !== 'application/pdf') {
+      toast.error('Please upload a PDF file.')
+      return
+    }
+    try {
+      const data = await importMutation.mutateAsync(file)
+      onImport(data)
+      toast.success('LinkedIn profile imported!')
+      onClose()
+    } catch (err) {
+      const msg = err?.response?.data?.detail || 'Import failed. Try again.'
+      toast.error(msg)
+    }
+  }
+
+  function onDrop(e) {
+    e.preventDefault()
+    setDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) handleFile(file)
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.65)' }}
+      onClick={onClose}
+    >
+      <div
+        className="paper-card-clean w-full max-w-md relative"
+        style={{ transform: 'rotate(-0.3deg)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
+        >
+          <X size={16} />
+        </button>
+
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-8 h-8 rounded flex items-center justify-center" style={{ background: '#0077b5' }}>
+            <Linkedin size={16} color="white" />
+          </div>
+          <h2 className="font-chalk text-xl font-bold" style={{ color: '#3a2c10' }}>Import from LinkedIn</h2>
+        </div>
+
+        <p className="text-sm text-stone-600 mb-5 font-sans">
+          LinkedIn doesn't share your data directly, but you can download your own profile as a PDF and upload it here.
+        </p>
+
+        {/* Steps */}
+        <ol className="space-y-3 mb-6">
+          {[
+            { n: '1', text: <>Go to your <strong>LinkedIn profile</strong> page</> },
+            { n: '2', text: <>Click <strong>More</strong> → <strong>Save to PDF</strong></> },
+            { n: '3', text: 'Upload the downloaded PDF below' },
+          ].map(({ n, text }) => (
+            <li key={n} className="flex items-start gap-3 text-sm text-stone-700 font-sans">
+              <span
+                className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                style={{ background: '#0077b5', marginTop: '1px' }}
+              >
+                {n}
+              </span>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+
+        {/* Drop zone */}
+        <div
+          className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
+          style={{
+            borderColor: dragging ? '#0077b5' : '#d6cdb8',
+            background: dragging ? 'rgba(0,119,181,0.06)' : 'rgba(0,0,0,0.02)',
+          }}
+          onDragOver={e => { e.preventDefault(); setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          onClick={() => inputRef.current?.click()}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            className="hidden"
+            onChange={e => handleFile(e.target.files?.[0])}
+          />
+          {importMutation.isPending ? (
+            <p className="text-sm text-stone-500 font-sans animate-pulse">Parsing your LinkedIn profile…</p>
+          ) : (
+            <>
+              <Upload size={24} className="mx-auto mb-2 text-stone-400" />
+              <p className="text-sm font-medium text-stone-600 font-sans">Drop your LinkedIn PDF here</p>
+              <p className="text-xs text-stone-400 mt-1 font-sans">or click to browse</p>
+            </>
+          )}
+        </div>
+
+        <p className="text-[11px] text-stone-400 mt-3 text-center font-sans">
+          Free · No credit used · Your data stays private
+        </p>
+      </div>
+    </div>
+  )
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CVBuilderPage() {
   const { data: user, isLoading } = useCurrentUser()
@@ -218,6 +333,7 @@ export default function CVBuilderPage() {
 
   const [cv, setCV] = useState(initialCV)
   const [polished, setPolished] = useState(null)
+  const [showLinkedIn, setShowLinkedIn] = useState(false)
 
   if (isLoading) {
     return (
@@ -241,6 +357,43 @@ export default function CVBuilderPage() {
     setCV(c => ({ ...c, education: c.education.map(e => e.id === id ? { ...e, [field]: val } : e) }))
   }
   function removeEdu(id) { setCV(c => ({ ...c, education: c.education.filter(e => e.id !== id) })) }
+
+  // ── LinkedIn Import ──
+  function handleLinkedInImport(data) {
+    setCV({
+      personal: {
+        name: data.personal?.name || '',
+        email: data.personal?.email || '',
+        phone: data.personal?.phone || '',
+        location: data.personal?.location || '',
+        linkedin: data.personal?.linkedin || '',
+        github: data.personal?.github || '',
+        website: data.personal?.website || '',
+      },
+      summary: data.summary || '',
+      experience: (data.experience || []).map(e => ({
+        id: e.id || uid(),
+        title: e.title || '',
+        company: e.company || '',
+        location: e.location || '',
+        startDate: e.startDate || '',
+        endDate: e.endDate || '',
+        current: !!e.current,
+        description: e.description || '',
+      })),
+      education: (data.education || []).map(e => ({
+        id: e.id || uid(),
+        degree: e.degree || '',
+        school: e.school || '',
+        location: e.location || '',
+        startDate: e.startDate || '',
+        endDate: e.endDate || '',
+        gpa: e.gpa || '',
+      })),
+      skills: data.skills || '',
+    })
+    setPolished(null)
+  }
 
   // ── AI Polish ──
   async function handlePolish() {
@@ -301,7 +454,12 @@ export default function CVBuilderPage() {
 
   return (
     <>
-      {/* Print CSS */}
+      {showLinkedIn && (
+        <LinkedInImportModal
+          onClose={() => setShowLinkedIn(false)}
+          onImport={handleLinkedInImport}
+        />
+      )}
 
       <div className="min-h-screen flex flex-col no-print-wrapper">
         <div className="no-print">
@@ -314,6 +472,15 @@ export default function CVBuilderPage() {
           <div className="no-print text-center mb-10">
             <h1 className="font-chalk text-4xl chalk-text">Build Your CV 📝</h1>
             <p className="text-chalk-dim mt-2 font-sans text-sm">Fill in your details, polish with AI, then download as PDF.</p>
+            <button
+              onClick={() => setShowLinkedIn(true)}
+              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded font-sans text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-95"
+              style={{ background: '#0077b5', boxShadow: '0 3px 0 #005a8b' }}
+            >
+              <Linkedin size={16} />
+              Import from LinkedIn PDF
+            </button>
+            <p className="text-xs text-chalk-dim opacity-60 mt-2 font-sans">Free · No credit used</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">

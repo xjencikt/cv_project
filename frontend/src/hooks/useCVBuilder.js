@@ -12,3 +12,15 @@ export function usePolishCV() {
     },
   })
 }
+
+export function useImportLinkedIn() {
+  return useMutation({
+    mutationFn: (file) => {
+      const form = new FormData()
+      form.append('file', file)
+      return api.post('/cv/import-linkedin', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }).then(r => r.data)
+    },
+  })
+}
