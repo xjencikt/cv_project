@@ -87,11 +87,14 @@ export default function UploadForm({ onResult, onOutOfCredits, creditsRemaining 
 
   const isLoading = uploadMutation.isPending || textMutation.isPending || optimizeMutation.isPending
 
+  const hasResume = inputTab === 'upload' ? Boolean(file) : resumeText.trim().length >= 50
+  const hasJob = jobDescription.trim().length >= 50
+
   const validate = () => {
     const errs = {}
-    if (inputTab === 'upload' && !file) errs.resume = 'Please upload a resume file.'
-    if (inputTab === 'text' && resumeText.trim().length < 200) errs.resume = 'Please paste at least 200 characters.'
-    if (jobDescription.trim().length < 50) errs.jobDescription = 'Please paste a job description (at least 50 characters).'
+    if (!hasResume && !hasJob) {
+      errs.general = 'Please provide at least a resume or a job description.'
+    }
     return errs
   }
 
@@ -102,10 +105,17 @@ export default function UploadForm({ onResult, onOutOfCredits, creditsRemaining 
     const errs = validate()
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
     try {
-      let resumeData
-      if (inputTab === 'upload') { resumeData = await uploadMutation.mutateAsync(file) }
-      else { resumeData = await textMutation.mutateAsync(resumeText) }
-      const result = await optimizeMutation.mutateAsync({ resumeId: resumeData.resume_id, jobDescription })
+      let resumeId = null
+      if (hasResume) {
+        let resumeData
+        if (inputTab === 'upload') { resumeData = await uploadMutation.mutateAsync(file) }
+        else { resumeData = await textMutation.mutateAsync(resumeText) }
+        resumeId = resumeData.resume_id
+      }
+      const result = await optimizeMutation.mutateAsync({
+        resumeId,
+        jobDescription: hasJob ? jobDescription : null,
+      })
       onResult?.(result)
       toast.success('✅ Optimization complete!')
     } catch {
@@ -124,8 +134,8 @@ export default function UploadForm({ onResult, onOutOfCredits, creditsRemaining 
       <div>
         <div className="flex gap-1 mb-4">
           {[
-            { id: 'upload', label: '📁 Upload PDF' },
-            { id: 'text',   label: '✏️ Paste Text' },
+            { id: 'upload', label: '📁 Upload PDF (optional)' },
+            { id: 'text',   label: '✏️ Paste Text (optional)' },
           ].map(({ id, label }) => (
             <button
               key={id}
@@ -163,10 +173,17 @@ export default function UploadForm({ onResult, onOutOfCredits, creditsRemaining 
         )}
       </div>
 
+      {/* General error */}
+      {errors.general && (
+        <p className="flex items-center gap-1.5 text-sm -mt-1" style={{ color: '#c0392b' }}>
+          <AlertCircle size={14} className="shrink-0" />{errors.general}
+        </p>
+      )}
+
       {/* Job description */}
       <div>
         <label className="paper-label" htmlFor="job-desc">
-          Job Description <span style={{ color: '#c0392b' }}>*</span>
+          Job Description <span style={{ color: '#8a7a50', fontWeight: 400, fontSize: '12px' }}>(optional)</span>
         </label>
         <textarea
           id="job-desc"

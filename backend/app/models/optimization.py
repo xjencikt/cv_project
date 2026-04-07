@@ -56,15 +56,15 @@ class Optimization(Base):
         nullable=False,
         index=True,
     )
-    resume_id: Mapped[uuid.UUID] = mapped_column(
+    resume_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("resumes.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("resumes.id", ondelete="SET NULL"),
+        nullable=True,
     )
-    job_id: Mapped[uuid.UUID] = mapped_column(
+    job_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("jobs.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("jobs.id", ondelete="SET NULL"),
+        nullable=True,
     )
     result_json: Mapped[Optional[dict]] = mapped_column(
         JSONB,

@@ -27,7 +27,7 @@ function Pin({ color = 'red' }) {
 
 // ── Board top nav ─────────────────────────────────────────────────────────────
 function AppNav({ user, onLogout }) {
-  const credits = user?.credits_remaining ?? 0
+  const credits = user?.credits ?? 0
 
   return (
     <header className="sticky top-0 z-40 board-frame">
@@ -112,7 +112,7 @@ export default function AppPage() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-12">
 
         {/* Out-of-credits chalk warning */}
-        {user && user.credits_remaining === 0 && (
+        {user && user.credits === 0 && (
           <div className="mb-8 px-5 py-3.5 rounded flex items-center justify-between gap-4"
             style={{ background: 'rgba(245,217,78,0.08)', border: '2px dashed rgba(245,217,78,0.4)' }}>
             <p className="font-chalk text-chalk-yellow text-base">
@@ -142,7 +142,7 @@ export default function AppPage() {
               <UploadForm
                 onResult={setResult}
                 onOutOfCredits={() => setShowPricing(true)}
-                creditsRemaining={user?.credits_remaining ?? 0}
+                creditsRemaining={user?.credits ?? 0}
               />
             </div>
           </div>

@@ -224,6 +224,47 @@ Parsed job description:
     wait=wait_exponential(multiplier=1, min=2, max=10),
     retry=retry_if_exception_type(Exception),
 )
+async def generate_generic_cover_letter(parsed_resume: dict) -> dict:
+    """Generate a general-purpose cover letter from resume alone (no job description).
+
+    Returns a dict with keys:
+        cover_letter_text, word_count
+    """
+    prompt = f"""Write a professional, general-purpose cover letter for the candidate below.
+The letter should highlight their key skills, experience, and accomplishments.
+Keep it to 3-4 paragraphs (~300-400 words). Do NOT mention a specific company or role.
+
+Return ONLY a JSON object with this exact schema:
+{{
+  "cover_letter_text": "string",
+  "word_count": 0
+}}
+
+Parsed resume:
+{json.dumps(parsed_resume, indent=2)}"""
+
+    async with client.messages.stream(
+        model=MODEL,
+        max_tokens=2048,
+        system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": prompt}],
+    ) as stream:
+        final = await stream.get_final_message()
+
+    text_content = final.content[0].text
+    result = _extract_json(text_content)
+
+    if not result.get("word_count") and result.get("cover_letter_text"):
+        result["word_count"] = len(result["cover_letter_text"].split())
+
+    return result
+
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type(Exception),
+)
 async def build_cv(cv_data: dict) -> dict:
     """Polish a CV's summary and experience sections.
 

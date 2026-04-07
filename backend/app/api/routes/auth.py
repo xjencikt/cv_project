@@ -98,7 +98,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     user = User(
         email=body.email,
         hashed_password=_hash_password(body.password),
-        credits=3,
+        credits=2,
         plan="free",
     )
     db.add(user)
@@ -232,7 +232,7 @@ async def google_callback(
     existing_password_user = user is not None and bool(user.hashed_password)
 
     if not user:
-        user = User(email=email, hashed_password=None, credits=3, plan="free")
+        user = User(email=email, hashed_password=None, credits=2, plan="free")
         db.add(user)
         await db.flush()
         await db.refresh(user)

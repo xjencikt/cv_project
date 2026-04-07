@@ -71,8 +71,8 @@ export default function CoverLetter({ text = '' }) {
   if (!text) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <FileText size={32} className="text-slate-600" />
-        <p className="text-slate-500 text-sm">No cover letter was generated.</p>
+        <FileText size={32} style={{ color: '#b0a070' }} />
+        <p className="text-sm font-sans" style={{ color: '#7a6a40' }}>No cover letter was generated.</p>
       </div>
     )
   }
@@ -84,16 +84,16 @@ export default function CoverLetter({ text = '' }) {
     <div className="flex flex-col gap-5">
       {/* Toolbar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3 text-xs text-slate-400">
+        <div className="flex items-center gap-3 text-xs" style={{ color: '#7a6a40' }}>
           <span>{wc} words</span>
-          <span className="text-slate-700">·</span>
+          <span>·</span>
           <span>~{read} min read</span>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={handleCopy}
-            className="btn-secondary text-xs py-1.5 px-3 gap-1.5"
+            className="btn-paper-sm flex items-center gap-1.5 text-xs"
           >
             {copied ? (
               <>
@@ -110,7 +110,7 @@ export default function CoverLetter({ text = '' }) {
           <button
             type="button"
             onClick={handleDownloadTxt}
-            className="btn-secondary text-xs py-1.5 px-3 gap-1.5"
+            className="btn-paper-sm flex items-center gap-1.5 text-xs"
           >
             <Download size={13} />
             Download TXT
@@ -118,7 +118,7 @@ export default function CoverLetter({ text = '' }) {
           <button
             type="button"
             onClick={handlePrint}
-            className="btn-secondary text-xs py-1.5 px-3 gap-1.5"
+            className="btn-paper-sm flex items-center gap-1.5 text-xs"
           >
             <Printer size={13} />
             Print
@@ -127,19 +127,19 @@ export default function CoverLetter({ text = '' }) {
       </div>
 
       {/* Letter body */}
-      <div className="rounded-xl bg-white/5 border border-slate-800 p-6 sm:p-8">
-        <div className="prose prose-invert prose-sm max-w-none">
-          {text.split('\n\n').map((paragraph, i) => (
-            <p key={i} className="text-slate-300 leading-relaxed mb-4 last:mb-0">
-              {paragraph.split('\n').map((line, j) => (
-                <span key={j}>
-                  {line}
-                  {j < paragraph.split('\n').length - 1 && <br />}
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
+      <div className="rounded px-6 py-5"
+        style={{ background: '#fef9ec', border: '1px solid #d4c8a0' }}>
+        {text.split('\n\n').map((paragraph, i) => (
+          <p key={i} className="leading-relaxed mb-4 last:mb-0 font-sans text-sm"
+            style={{ color: '#1a1a0e' }}>
+            {paragraph.split('\n').map((line, j) => (
+              <span key={j}>
+                {line}
+                {j < paragraph.split('\n').length - 1 && <br />}
+              </span>
+            ))}
+          </p>
+        ))}
       </div>
     </div>
   )

@@ -1,10 +1,8 @@
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 
-from app.agents.cv_agent import agent_executor
 from app.api.deps import get_current_user
 from app.models.user import User
 
@@ -31,6 +29,16 @@ async def chat_with_cv_agent(
     current_user: User = Depends(get_current_user),
 ):
     """Send a message to the CV Agent. Requires authentication."""
+    # Lazy import — prevents startup crash if langchain packages aren't installed yet
+    try:
+        from langchain_core.messages import AIMessage, HumanMessage
+        from app.agents.cv_agent import agent_executor
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"CV Agent is not available. Install langchain packages: {exc}",
+        )
+
     history = []
     for msg in (body.chat_history or []):
         if msg.role == "human":

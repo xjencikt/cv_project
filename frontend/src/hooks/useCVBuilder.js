@@ -5,7 +5,7 @@ export function usePolishCV() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (cvData) => api.post('/api/cv/polish', cvData).then(r => r.data),
+    mutationFn: (cvData) => api.post('/cv/polish', cvData).then(r => r.data),
     onSuccess: () => {
       // Refresh user credits
       queryClient.invalidateQueries({ queryKey: ['me'] })

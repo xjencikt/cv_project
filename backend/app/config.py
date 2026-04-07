@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"
     LANGCHAIN_TRACING_V2: str = "true"
 
-    model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8"}
+    model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8", "extra": "ignore"}
 
 
 settings = Settings()

@@ -14,9 +14,8 @@ export function useUploadResume() {
     mutationFn: async (file) => {
       const formData = new FormData()
       formData.append('file', file)
-      const { data } = await apiClient.post('/resume/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      // Do NOT set Content-Type manually — axios sets it with the correct multipart boundary
+      const { data } = await apiClient.post('/resume/upload', formData)
       return data
     },
     onError: (error) => {
@@ -30,7 +29,7 @@ export function useUploadResume() {
 export function useTextResume() {
   return useMutation({
     mutationFn: async (resumeText) => {
-      const { data } = await apiClient.post('/resume/text', { text: resumeText })
+      const { data } = await apiClient.post('/resume/text', { raw_text: resumeText })
       return data
     },
     onError: (error) => {
@@ -47,8 +46,8 @@ export function useOptimize() {
   return useMutation({
     mutationFn: async ({ resumeId, jobDescription }) => {
       const { data } = await apiClient.post('/optimize', {
-        resume_id: resumeId,
-        job_description: jobDescription,
+        resume_id: resumeId ?? undefined,
+        job_text: jobDescription ?? undefined,
       })
       return data
     },
@@ -83,7 +82,7 @@ export function useOptimizationHistory() {
     queryKey: optimizeKeys.history,
     queryFn: async () => {
       const { data } = await apiClient.get('/optimize/history')
-      return data
+      return data?.items ?? data
     },
     staleTime: 30_000,
   })

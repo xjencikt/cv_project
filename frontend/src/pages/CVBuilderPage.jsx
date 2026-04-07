@@ -115,7 +115,7 @@ function CVPreview({ cv, polished }) {
   const summary = polished?.polished_summary || cv.summary
   const polishedMap = Object.fromEntries((polished?.polished_experience || []).map(e => [e.id, e.bullets]))
 
-  const contactItems = [p.email, p.phone, p.location, p.linkedin, p.website].filter(Boolean)
+  const contactItems = [p.email, p.phone, p.location, p.linkedin, p.github, p.website].filter(Boolean)
 
   return (
     <div

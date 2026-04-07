@@ -160,17 +160,20 @@ function ChalkDecor() {
 // ── Pushpin SVG ───────────────────────────────────────────────────────────────
 function Pin({ color = 'red' }) {
   const bg = {
-    red:    'radial-gradient(circle at 38% 35%, #ff8080, #cc1111)',
-    yellow: 'radial-gradient(circle at 38% 35%, #f9d97a, #c8890a)',
-    blue:   'radial-gradient(circle at 38% 35%, #6eb5d4, #2a6e9a)',
-    green:  'radial-gradient(circle at 38% 35%, #5fe8b0, #1a8c5c)',
+    red:    'radial-gradient(circle at 35% 32%, #ff9090, #cc1111 55%, #8b0000)',
+    yellow: 'radial-gradient(circle at 35% 32%, #ffe070, #c8890a 55%, #7a5200)',
+    blue:   'radial-gradient(circle at 35% 32%, #8ecfe8, #2a6e9a 55%, #14435e)',
+    green:  'radial-gradient(circle at 35% 32%, #7aeec0, #1a8c5c 55%, #0a5235)',
   }
   return (
     <div
       className="absolute -top-4 left-1/2 -translate-x-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center"
-      style={{ background: bg[color], boxShadow: '0 4px 8px rgba(0,0,0,0.55), inset 0 1px 2px rgba(255,255,255,0.25)' }}
+      style={{
+        background: bg[color],
+        boxShadow: '0 5px 12px rgba(0,0,0,0.65), 0 2px 4px rgba(0,0,0,0.45), inset 0 1px 3px rgba(255,255,255,0.30), inset 0 -2px 4px rgba(0,0,0,0.25)',
+      }}
     >
-      <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'radial-gradient(circle at 40% 40%, rgba(255,255,255,0.6), rgba(255,255,255,0.1))' }} />
+      <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'radial-gradient(circle at 35% 32%, rgba(255,255,255,0.72), rgba(255,255,255,0.05))' }} />
     </div>
   )
 }

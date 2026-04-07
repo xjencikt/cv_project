@@ -31,11 +31,7 @@ class User(Base):
         String(255),
         nullable=True,
     )
-    credits: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=3,
-    )
+    credits: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
     plan: Mapped[str] = mapped_column(
         SAEnum("free", "payg", "pro", name="plan_enum"),
         nullable=False,

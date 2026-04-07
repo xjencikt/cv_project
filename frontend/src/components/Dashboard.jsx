@@ -1,147 +1,188 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import {
-  MapPin,
-  Coins,
-  LogOut,
-  TrendingUp,
-  Calendar,
-  ChevronRight,
-  Sparkles,
-  Loader2,
-} from 'lucide-react'
-import clsx from 'clsx'
+import { Suspense, lazy, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MapPin, Coins, LogOut, Calendar, ChevronRight, Sparkles, Loader2, FileText, LayoutDashboard } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import { useOptimizationHistory, useOptimization } from '../hooks/useOptimize'
-import ResultsView from './ResultsView'
+import { useCVPolishHistory, useCVPolishDetail } from '../hooks/useCVHistory'
 
-// ── Format date ────────────────────────────────────────────────────────────────
-function formatDate(iso) {
+// Lazy so a crash inside never blanks the whole page
+const ResultsView = lazy(() => import('./ResultsView'))
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmt(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day:   'numeric',
-    year:  'numeric',
-  })
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-// ── Score delta pill ───────────────────────────────────────────────────────────
-function ScoreDelta({ before, after }) {
-  const delta = Math.round((after ?? 0) - (before ?? 0))
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-slate-400 font-mono">{Math.round(before ?? 0)}%</span>
-      <ChevronRight size={14} className="text-slate-600" />
-      <span className="text-emerald-400 font-mono font-semibold">{Math.round(after ?? 0)}%</span>
-      {delta !== 0 && (
-        <span
-          className={clsx(
-            'text-xs font-bold px-1.5 py-0.5 rounded-md',
-            delta > 0
-              ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800'
-              : 'bg-red-900/40 text-red-400 border border-red-800'
-          )}
-        >
-          {delta > 0 ? '+' : ''}{delta}%
-        </span>
-      )}
-    </div>
-  )
-}
-
-// ── History card ───────────────────────────────────────────────────────────────
-function HistoryCard({ item, onClick }) {
-  const jobTitle =
-    item.parsed_job?.title ?? item.job_title ?? 'Unknown Role'
-  const company =
-    item.parsed_job?.company ?? item.company ?? ''
-  const before = item.ats_score_before ?? item.ats_score?.before ?? 0
-  const after  = item.ats_score_after  ?? item.ats_score?.after  ?? 0
-
+// ── Shared card shell ─────────────────────────────────────────────────────────
+function HistoryCard({ title, subtitle, date, right, onClick }) {
   return (
     <button
       type="button"
-      onClick={() => onClick(item)}
-      className="card w-full text-left hover:border-slate-600 hover:bg-slate-800/60 transition-all duration-150 flex flex-col gap-3 focus:outline-none focus:ring-2 focus:ring-blue-600"
+      onClick={onClick}
+      className="paper-card-clean text-left flex flex-col gap-3 w-full transition-all duration-150"
+      style={{ outline: 'none' }}
+      onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 16px 36px rgba(0,0,0,0.6)' }}
+      onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '' }}
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold text-slate-200 leading-snug">{jobTitle}</p>
-          {company && (
-            <p className="text-sm text-slate-400 mt-0.5">{company}</p>
-          )}
+        <div className="flex-1 min-w-0">
+          <p className="font-chalk font-semibold text-base truncate" style={{ color: '#2c2416' }}>{title}</p>
+          {subtitle && <p className="text-xs mt-0.5 truncate" style={{ color: '#7a6a40' }}>{subtitle}</p>}
         </div>
-        <ChevronRight size={16} className="text-slate-600 shrink-0 mt-1" />
+        <ChevronRight size={15} style={{ color: '#b0a070', flexShrink: 0, marginTop: 2 }} />
       </div>
-
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Calendar size={12} />
-          {formatDate(item.created_at)}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 text-xs" style={{ color: '#a09060' }}>
+          <Calendar size={11} />{date}
         </div>
-        <ScoreDelta before={before} after={after} />
+        {right}
       </div>
     </button>
   )
 }
 
-// ── Modal shell ────────────────────────────────────────────────────────────────
-function ResultModal({ optimizationId, onClose }) {
-  const { data, isLoading } = useOptimization(optimizationId)
-
+// ── Score delta pill ──────────────────────────────────────────────────────────
+function ScoreDelta({ before, after }) {
+  const delta = Math.round((after ?? 0) - (before ?? 0))
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-    >
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-auto scrollbar-thin flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 sticky top-0 bg-slate-900 z-10">
-          <h2 className="font-semibold text-slate-200 flex items-center gap-2">
-            <TrendingUp size={18} className="text-blue-400" />
-            Optimization Results
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 transition-colors text-sm font-medium"
-          >
-            Close
-          </button>
+    <div className="flex items-center gap-1.5 font-chalk text-sm">
+      <span style={{ color: '#a09060' }}>{Math.round(before ?? 0)}%</span>
+      <span style={{ color: '#7a6a40' }}>→</span>
+      <span style={{ color: '#4ade80', fontWeight: 600 }}>{Math.round(after ?? 0)}%</span>
+      {delta !== 0 && (
+        <span style={{
+          fontSize: 11, fontWeight: 700, padding: '1px 5px', borderRadius: 4,
+          background: delta > 0 ? 'rgba(74,222,128,0.15)' : 'rgba(248,113,113,0.15)',
+          border: `1px solid ${delta > 0 ? 'rgba(74,222,128,0.4)' : 'rgba(248,113,113,0.4)'}`,
+          color: delta > 0 ? '#4ade80' : '#f87171',
+        }}>{delta > 0 ? '+' : ''}{delta}%</span>
+      )}
+    </div>
+  )
+}
+
+// ── Modal shell ───────────────────────────────────────────────────────────────
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.78)', backdropFilter: 'blur(4px)' }}
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="w-full max-w-4xl max-h-[88vh] overflow-auto rounded-sm flex flex-col"
+        style={{ background: '#fef8e8', border: '1px solid #d4c8a0', boxShadow: '0 24px 60px rgba(0,0,0,0.75)' }}>
+        <div className="flex items-center justify-between px-6 py-4 sticky top-0"
+          style={{ background: '#fef8e8', borderBottom: '1px solid #d4c8a0' }}>
+          <h2 className="font-chalk text-xl font-bold" style={{ color: '#2c2416' }}>{title}</h2>
+          <button type="button" onClick={onClose} className="font-chalk text-sm" style={{ color: '#7a6a40' }}>✕ Close</button>
         </div>
-        <div className="p-6">
-          {isLoading ? (
-            <div className="flex items-center justify-center gap-3 py-16 text-slate-400">
-              <Loader2 size={20} className="animate-spin text-blue-400" />
-              Loading results…
-            </div>
-          ) : data ? (
-            <ResultsView result={data} />
-          ) : (
-            <p className="text-center text-slate-500 py-16">Could not load results.</p>
-          )}
-        </div>
+        <div className="p-6 flex-1 overflow-auto">{children}</div>
       </div>
     </div>
   )
 }
 
-// ── Empty state ────────────────────────────────────────────────────────────────
-function EmptyState() {
+// ── Optimizer detail modal ────────────────────────────────────────────────────
+function OptimizerModal({ id, onClose }) {
+  const { data, isLoading } = useOptimization(id)
   return (
-    <div className="col-span-full flex flex-col items-center justify-center gap-4 py-24 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center">
-        <Sparkles size={28} className="text-slate-600" />
-      </div>
+    <Modal title="📊 ATS Optimization Result" onClose={onClose}>
+      {isLoading ? (
+        <div className="flex items-center justify-center gap-2 py-16" style={{ color: '#7a6a40' }}>
+          <Loader2 size={20} className="animate-spin" />Loading…
+        </div>
+      ) : data ? (
+        <Suspense fallback={<div className="py-8 text-center font-sans" style={{ color: '#7a6a40' }}>Loading results view…</div>}>
+          <ResultsView result={data.result_json ?? {}} />
+        </Suspense>
+      ) : (
+        <p className="text-center py-16 font-sans" style={{ color: '#a09060' }}>Could not load result.</p>
+      )}
+    </Modal>
+  )
+}
+
+// ── CV Polish detail modal ────────────────────────────────────────────────────
+function CVPolishModal({ id, onClose }) {
+  const { data, isLoading } = useCVPolishDetail(id)
+  const result = data?.result ?? {}
+  const input = data?.cv_input ?? {}
+
+  return (
+    <Modal title="✏️ CV Polish Result" onClose={onClose}>
+      {isLoading ? (
+        <div className="flex items-center justify-center gap-2 py-16" style={{ color: '#7a6a40' }}>
+          <Loader2 size={20} className="animate-spin" />Loading…
+        </div>
+      ) : data ? (
+        <div className="flex flex-col gap-6">
+          {/* Summary */}
+          {result.polished_summary && (
+            <div>
+              <h3 className="font-chalk text-lg font-semibold mb-2" style={{ color: '#2c2416' }}>Polished Summary</h3>
+              <div className="rounded px-4 py-3 font-sans text-sm leading-relaxed"
+                style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.3)', color: '#1a3820' }}>
+                {result.polished_summary}
+              </div>
+            </div>
+          )}
+
+          {/* Experience bullets */}
+          {(result.polished_experience ?? []).length > 0 && (
+            <div>
+              <h3 className="font-chalk text-lg font-semibold mb-3" style={{ color: '#2c2416' }}>Polished Experience</h3>
+              <div className="flex flex-col gap-4">
+                {result.polished_experience.map((exp) => {
+                  const original = (input.experience ?? []).find(e => e.id === exp.id)
+                  return (
+                    <div key={exp.id} className="rounded px-4 py-3"
+                      style={{ background: '#fef3e0', border: '1px solid #d4c8a0' }}>
+                      {original && (
+                        <p className="font-chalk font-semibold text-sm mb-2" style={{ color: '#4a3820' }}>
+                          {original.title}{original.company ? ` · ${original.company}` : ''}
+                        </p>
+                      )}
+                      <ul className="flex flex-col gap-1">
+                        {(exp.bullets ?? []).map((b, i) => (
+                          <li key={i} className="flex gap-2 font-sans text-sm" style={{ color: '#2c2416' }}>
+                            <span style={{ color: '#2a7a4a', flexShrink: 0 }}>•</span>{b}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="text-center py-16 font-sans" style={{ color: '#a09060' }}>Could not load result.</p>
+      )}
+    </Modal>
+  )
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+function EmptyState({ type }) {
+  const isCV = type === 'cv'
+  return (
+    <div className="col-span-full flex flex-col items-center justify-center gap-6 py-20 text-center">
+      <div className="font-chalk text-5xl opacity-20">{isCV ? '✏️' : '📊'}</div>
       <div>
-        <h3 className="text-lg font-semibold text-slate-400">No optimizations yet</h3>
-        <p className="mt-1 text-sm text-slate-600 max-w-xs mx-auto">
-          Start your first optimization to see your results here.
+        <h3 className="font-chalk text-2xl chalk-text">No {isCV ? 'CV polishes' : 'optimizations'} yet</h3>
+        <p className="mt-2 text-chalk-dim font-sans text-sm max-w-xs mx-auto">
+          {isCV
+            ? 'Use the CV Builder to polish your resume and your history will appear here.'
+            : 'Upload a resume and paste a job description in the Optimizer to see your ATS scores here.'}
         </p>
       </div>
-      <Link to="/app" className="btn-primary mt-2">
-        <Sparkles size={16} />
-        Start your first one
-      </Link>
+      <div className="flex flex-wrap gap-3 justify-center">
+        <Link to={isCV ? '/cv' : '/app'} className="btn-chalk">
+          {isCV ? <FileText size={15} /> : <Sparkles size={15} />}
+          {isCV ? 'Go to CV Builder' : 'Go to Optimizer'}
+        </Link>
+        <Link to="/" className="btn-chalk-outline">← Home</Link>
+      </div>
     </div>
   )
 }
@@ -149,12 +190,17 @@ function EmptyState() {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { data: user } = useCurrentUser()
-  const { data: history, isLoading } = useOptimizationHistory()
+  const { data: optimizations, isLoading: loadingOpt } = useOptimizationHistory()
+  const { data: cvPolishes, isLoading: loadingCV } = useCVPolishHistory()
   const logout = useLogout()
-  const [selectedId, setSelectedId] = useState(null)
 
-  const credits = user?.credits_remaining ?? 0
-  const items   = history ?? []
+  const [tab, setTab] = useState('cv')
+  const [selectedOptId, setSelectedOptId] = useState(null)
+  const [selectedCVId, setSelectedCVId] = useState(null)
+
+  const credits = user?.credits ?? 0
+  const optItems = optimizations ?? []
+  const cvItems  = cvPolishes ?? []
 
   return (
     <div className="min-h-screen">
@@ -167,92 +213,101 @@ export default function Dashboard() {
               <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
             </Link>
             <span className="text-chalk-dim opacity-30">|</span>
-            <Link to="/app" className="text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-              Optimizer
+            <Link to="/app" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+              <Sparkles size={13} />Optimizer
+            </Link>
+            <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+              <FileText size={13} />Build CV
             </Link>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans"
-          >
-            <LogOut size={15} />
-            Logout
-          </button>
+          <div className="flex items-center gap-4">
+            <div className={`credit-badge ${credits < 1 ? 'credit-badge-empty' : ''}`}>
+              <Coins size={13} />{credits} credit{credits !== 1 ? 's' : ''}
+            </div>
+            <button type="button" onClick={logout}
+              className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+              <LogOut size={14} />Leave
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-10">
-        {/* Header row */}
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-100">My Optimizations</h1>
-            <p className="text-slate-400 text-sm mt-1">
-              Your full optimization history
-            </p>
-          </div>
+        <h1 className="font-chalk text-4xl font-bold chalk-text mb-2">History 📋</h1>
+        <p className="text-chalk-dim font-sans text-sm mb-8">Everything you've built and optimized</p>
 
-          <div className="flex items-center gap-3">
-            {/* Credits badge */}
-            <div className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-800 border border-slate-700 text-sm">
-              <Coins size={15} className={credits > 0 ? 'text-amber-400' : 'text-red-400'} />
-              <span className={credits > 0 ? 'text-slate-200' : 'text-red-400'}>
-                {credits} credit{credits !== 1 ? 's' : ''} remaining
-              </span>
-            </div>
-
-            <Link to="/app" className="btn-primary text-sm">
-              <Sparkles size={15} />
-              New Optimization
-            </Link>
-          </div>
+        {/* Tab switcher */}
+        <div className="flex gap-1 mb-8">
+          {[
+            { id: 'cv',  label: '✏️ CV Polishes',    count: cvItems.length },
+            { id: 'opt', label: '📊 ATS Optimizer',  count: optItems.length },
+          ].map(t => (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)}
+              className="px-5 py-2.5 rounded-t font-chalk text-sm font-semibold transition-all duration-150"
+              style={{
+                background: tab === t.id ? 'rgba(245,217,78,0.15)' : 'transparent',
+                color: tab === t.id ? '#f5d94e' : '#a09060',
+                borderBottom: tab === t.id ? '2px solid #f5d94e' : '2px solid transparent',
+              }}>
+              {t.label}
+              {t.count > 0 && (
+                <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full"
+                  style={{ background: 'rgba(245,217,78,0.15)', color: '#f5d94e' }}>{t.count}</span>
+              )}
+            </button>
+          ))}
         </div>
 
-        {/* Upgrade prompt */}
-        {credits < 1 && (
-          <div className="mb-6 flex items-center justify-between gap-4 px-5 py-4 rounded-xl bg-amber-950/40 border border-amber-800 text-amber-300">
-            <p className="text-sm font-medium">
-              You've used all your free optimizations. Upgrade to continue.
-            </p>
-            <Link
-              to="/app"
-              className="shrink-0 px-4 py-2 rounded-lg bg-amber-500 text-slate-900 text-sm font-bold hover:bg-amber-400 transition-colors"
-            >
-              Upgrade
-            </Link>
-          </div>
-        )}
-
-        {/* Grid */}
-        {isLoading ? (
-          <div className="flex items-center justify-center gap-3 py-24 text-slate-400">
-            <Loader2 size={20} className="animate-spin text-blue-400" />
-            Loading history…
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.length === 0 ? (
-              <EmptyState />
-            ) : (
-              items.map((item) => (
+        {/* CV Polish tab */}
+        {tab === 'cv' && (
+          loadingCV ? (
+            <div className="flex items-center justify-center gap-2 py-24 text-chalk-dim font-sans">
+              <Loader2 size={18} className="animate-spin" style={{ color: '#f5d94e' }} />Loading…
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {cvItems.length === 0 ? <EmptyState type="cv" /> : cvItems.map(item => (
                 <HistoryCard
                   key={item.id}
-                  item={item}
-                  onClick={(it) => setSelectedId(it.id)}
+                  title={item.name || 'Untitled CV'}
+                  subtitle={item.polished_summary ? `"${item.polished_summary.slice(0, 60)}…"` : null}
+                  date={fmt(item.created_at)}
+                  right={<span className="font-chalk text-xs" style={{ color: '#2a7a4a' }}>✏️ Polished</span>}
+                  onClick={() => setSelectedCVId(item.id)}
                 />
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )
+        )}
+
+        {/* Optimizer tab */}
+        {tab === 'opt' && (
+          loadingOpt ? (
+            <div className="flex items-center justify-center gap-2 py-24 text-chalk-dim font-sans">
+              <Loader2 size={18} className="animate-spin" style={{ color: '#f5d94e' }} />Loading…
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {optItems.length === 0 ? <EmptyState type="opt" /> : optItems.map(item => (
+                <HistoryCard
+                  key={item.id}
+                  title={item.parsed_job?.title ?? item.job_title ?? 'Unknown Role'}
+                  subtitle={item.parsed_job?.company ?? item.company ?? null}
+                  date={fmt(item.created_at)}
+                  right={<ScoreDelta
+                    before={item.ats_score_before ?? item.ats_score?.before ?? 0}
+                    after={item.ats_score_after ?? item.ats_score?.after ?? 0}
+                  />}
+                  onClick={() => setSelectedOptId(item.id)}
+                />
+              ))}
+            </div>
+          )
         )}
       </main>
 
-      {/* Results modal */}
-      {selectedId && (
-        <ResultModal
-          optimizationId={selectedId}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
+      {selectedOptId && <OptimizerModal id={selectedOptId} onClose={() => setSelectedOptId(null)} />}
+      {selectedCVId  && <CVPolishModal  id={selectedCVId}  onClose={() => setSelectedCVId(null)}  />}
     </div>
   )
 }
