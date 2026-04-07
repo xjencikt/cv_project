@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, FileText } from 'lucide-react'
+import { MapPin, LayoutDashboard, LogOut, FileText, Search } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import UploadForm from '../components/UploadForm'
 import ResultsView from '../components/ResultsView'
@@ -42,6 +42,9 @@ function AppNav({ user, onLogout }) {
           <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
             <FileText size={14} />
             Build CV
+          </Link>
+          <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+            <Search size={14} /> Jobs
           </Link>
           <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
             <LayoutDashboard size={14} />

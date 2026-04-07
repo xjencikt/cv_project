@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     LANGCHAIN_PROJECT: str = "tackboard-cv"
     LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"
     LANGCHAIN_TRACING_V2: str = "true"
+    # Adzuna job search
+    ADZUNA_APP_ID: str = ""
+    ADZUNA_APP_KEY: str = ""
 
     model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8", "extra": "ignore"}
 

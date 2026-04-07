@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.db.database import Base, engine
-from app.api.routes import auth, resume, optimize, payments, cv, agent
+from app.api.routes import auth, resume, optimize, payments, cv, agent, jobs
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +64,7 @@ app.include_router(optimize.router)
 app.include_router(payments.router)
 app.include_router(cv.router)
 app.include_router(agent.router)
+app.include_router(jobs.router)
 
 
 # ---------------------------------------------------------------------------

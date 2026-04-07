@@ -424,7 +424,7 @@ export default function Home() {
           {/* board chalk badge */}
           <div className="inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full"
             style={{ background: 'rgba(245,217,78,0.1)', border: '1px dashed rgba(245,217,78,0.4)' }}>
-            <span className="text-chalk-yellow text-sm font-chalk">📋 AI-powered · Results in 30 seconds</span>
+            <span className="text-chalk-yellow text-sm font-chalk">🔗 Import LinkedIn · 📝 Optimise CV · 🔍 Find Jobs</span>
           </div>
 
           <h1 className="font-chalk font-bold text-chalk leading-tight"
@@ -434,17 +434,34 @@ export default function Home() {
           </h1>
 
           <p className="mt-6 text-lg text-chalk-dim leading-relaxed max-w-2xl mx-auto font-sans">
-            TackBoard rewrites your resume bullets, scores your ATS compatibility,
-            and generates a tailored cover letter — like a{' '}
-            <span className="text-chalk-yellow font-medium">personal teacher</span> in your pocket.
+            Import your LinkedIn profile, let AI optimise your CV and score it for ATS,
+            then search real job listings across{' '}
+            <span className="text-chalk-yellow font-medium">14 countries</span>{' '}
+            — all in one place.
           </p>
+
+          {/* Mini feature pills */}
+          <div className="mt-8 flex flex-wrap justify-center gap-2">
+            {[
+              { icon: '🔗', label: 'LinkedIn PDF import' },
+              { icon: '📝', label: 'AI resume rewrite' },
+              { icon: '🎯', label: 'ATS score' },
+              { icon: '✉️', label: 'Cover letter' },
+              { icon: '🔍', label: 'Job search' },
+            ].map(({ icon, label }) => (
+              <span key={label} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-sans"
+                style={{ background: 'rgba(232,228,217,0.1)', border: '1px solid rgba(232,228,217,0.2)', color: '#e8e4d9' }}>
+                {icon} {label}
+              </span>
+            ))}
+          </div>
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               to={isAuthenticated ? '/app' : '/login'}
               className="btn-chalk text-lg px-8 py-3.5 rounded"
             >
-              Start Free (3 lessons)
+              Start Free (3 credits)
               <ArrowRight size={20} />
             </Link>
             <a href="#pricing" className="btn-chalk-outline text-base px-8 py-3.5">
@@ -453,7 +470,7 @@ export default function Home() {
           </div>
 
           <p className="mt-6 text-sm text-chalk-dim opacity-70">
-            No credit card · 3 free optimizations · Instant results
+            No credit card · 3 free credits · LinkedIn import & job search always free
           </p>
         </div>
       </section>
@@ -496,25 +513,25 @@ export default function Home() {
 
         <div className="max-w-6xl mx-auto">
           <h2 className="text-center font-chalk text-4xl chalk-text mb-4">
-            Today's Lesson 📚
+            Everything on One Board 📚
           </h2>
           <p className="text-center text-chalk-dim mb-16 font-sans">
-            Three tools. One workflow. More interviews.
+            Five tools. One workflow. From LinkedIn profile to job offer.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 mb-10">
             <FeatureCard
               icon="🔗"
               title="LinkedIn Import"
-              description="Download your LinkedIn profile as a PDF and upload it here. TackBoard fills your entire CV form in seconds — no copy-pasting."
+              description="Download your LinkedIn profile as a PDF and upload it here. TackBoard fills your entire CV form instantly — no copy-pasting, completely free."
               pinColor="blue"
               Preview={LinkedInPreview}
               rotation={0.6}
             />
             <FeatureCard
               icon="📝"
-              title="Resume Rewriting"
-              description="Our AI rewrites your bullet points to match the job description, using keywords ATS systems scan for. A side-by-side diff shows every change."
+              title="CV Rewriting"
+              description="AI rewrites your bullet points to match a job description, using the exact keywords ATS systems scan for. Before-and-after scoring included."
               pinColor="red"
               Preview={RewritePreview}
               rotation={-0.8}
@@ -527,13 +544,23 @@ export default function Home() {
               Preview={ATSPreview}
               rotation={0.5}
             />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 max-w-2xl mx-auto">
             <FeatureCard
               icon="✉️"
               title="Cover Letter"
-              description="Automatically generate a personalized cover letter tailored to the job posting. Copy, download, or print it in one click."
+              description="Generate a tailored cover letter for any job in seconds. Incorporates keywords from the job posting automatically."
               pinColor="green"
               Preview={CoverLetterPreview}
               rotation={-0.4}
+            />
+            <FeatureCard
+              icon="🔍"
+              title="Job Search"
+              description="Paste your CV, pick your cities — TackBoard searches real job listings across 14 countries and ranks them by how well they match your skills."
+              pinColor="red"
+              Preview={null}
+              rotation={0.7}
             />
           </div>
         </div>
@@ -546,11 +573,12 @@ export default function Home() {
             How It Works 🖊️
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              { n: '①', title: 'Upload your resume', desc: 'PDF, DOCX, or plain text — we parse it automatically.' },
-              { n: '②', title: 'Paste the job listing', desc: 'Copy-paste the full job description into the board.' },
-              { n: '③', title: 'Get your grade', desc: 'AI rewrites, scores, and generates your cover letter.' },
+              { n: '①', title: 'Import from LinkedIn', desc: 'Download your LinkedIn PDF and upload it — your CV form fills in seconds. Or paste your CV directly.' },
+              { n: '②', title: 'Optimise your CV', desc: 'Paste a job description. AI rewrites your bullets, scores ATS compatibility, and writes a cover letter.' },
+              { n: '③', title: 'Search for jobs', desc: 'Pick up to 5 cities across 14 countries. We find real listings ranked by how well they match your CV.' },
+              { n: '④', title: 'Apply with confidence', desc: 'Click Apply on any matched job. Your CV is already tailored — you\'re ready to send.' },
             ].map(({ n, title, desc }) => (
               <div
                 key={n}

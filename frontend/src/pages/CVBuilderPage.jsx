@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, Plus, Trash2, Sparkles, Download, FileText, Linkedin, Upload, X } from 'lucide-react'
+import { MapPin, LayoutDashboard, LogOut, Plus, Trash2, Sparkles, Download, FileText, Linkedin, Upload, X, Search } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import { usePolishCV, useImportLinkedIn } from '../hooks/useCVBuilder'
 import toast from 'react-hot-toast'
@@ -38,6 +38,9 @@ function AppNav({ user, onLogout }) {
           <span className="text-chalk-dim opacity-30">|</span>
           <Link to="/app" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
             <FileText size={14} /> Optimizer
+          </Link>
+          <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+            <Search size={14} /> Jobs
           </Link>
           <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
             <LayoutDashboard size={14} /> History

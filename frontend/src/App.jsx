@@ -6,6 +6,7 @@ import AuthCallback from './pages/AuthCallback'
 import AppPage from './pages/AppPage'
 import Dashboard from './components/Dashboard'
 import CVBuilderPage from './pages/CVBuilderPage'
+import JobMatchPage from './pages/JobMatchPage'
 
 // ── Protected route wrapper ──────────────────────────────────────────────────
 function ProtectedRoute({ children }) {
@@ -75,6 +76,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <CVBuilderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jobs"
+            element={
+              <ProtectedRoute>
+                <JobMatchPage />
               </ProtectedRoute>
             }
           />
