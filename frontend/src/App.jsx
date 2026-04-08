@@ -7,6 +7,7 @@ import AppPage from './pages/AppPage'
 import Dashboard from './components/Dashboard'
 import CVBuilderPage from './pages/CVBuilderPage'
 import JobMatchPage from './pages/JobMatchPage'
+import ProfilePage from './pages/ProfilePage'
 
 // ── Protected route wrapper ──────────────────────────────────────────────────
 function ProtectedRoute({ children }) {
@@ -84,6 +85,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <JobMatchPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />

@@ -278,8 +278,14 @@ Your tasks:
 1. Rewrite the professional summary to be compelling and concise (2-3 sentences max).
    If the summary is empty, write one based on their experience.
 2. For each experience entry, convert the description into 3-5 strong bullet points.
-   Use action verbs, be specific, and include metrics/impact where you can infer them.
+   Use stronger action verbs and clearer phrasing — but only rephrase what is already there.
    If description is empty, skip that entry.
+
+STRICT RULES — violating these ruins the candidate's credibility:
+- Never add tools, technologies, software, or platforms not mentioned in the original text.
+- Never add metrics, percentages, or numbers unless they appear in the original text.
+- Never add responsibilities, achievements, or facts that are not in the original text.
+- Only improve wording and structure. Do not add new information of any kind.
 
 Return ONLY a JSON object with this exact schema:
 {{

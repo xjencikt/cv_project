@@ -131,7 +131,7 @@ function LoginForm() {
           onChange={(e) => setRememberMe(e.target.checked)}
           className="w-4 h-4 rounded accent-amber-700"
         />
-        <span className="text-sm font-sans" style={{ color: '#7a6a40' }}>Keep me signed in for 30 days</span>
+        <span className="text-sm font-sans" style={{ color: '#7a6a40' }}>Keep me signed in</span>
       </label>
 
       <button
