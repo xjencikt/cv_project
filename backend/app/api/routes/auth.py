@@ -7,9 +7,8 @@ from urllib.parse import urlencode
 
 import bcrypt as _bcrypt
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import RedirectResponse
-from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
@@ -33,6 +32,12 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+    remember_me: bool = False
 
 
 class TokenResponse(BaseModel):
@@ -71,21 +76,51 @@ def _verify_password(plain: str, hashed: str) -> bool:
     return _bcrypt.checkpw(_prehash(plain), hashed.encode("utf-8"))
 
 
-def _create_access_token(subject: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+def _create_access_token(subject: str, remember_me: bool = False) -> str:
+    minutes = (60 * 24 * 30) if remember_me else settings.ACCESS_TOKEN_EXPIRE_MINUTES
+    expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)
     payload = {"sub": subject, "exp": expire}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def _set_auth_cookie(response: Response, token: str, remember_me: bool = False) -> None:
+    max_age = (60 * 60 * 24 * 30) if remember_me else None  # 30 days in seconds, or session
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=False,  # set True in production (HTTPS)
+        max_age=max_age,
+        path="/",
+    )
 
 
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
+import re as _re
+
+
+def _validate_password(password: str) -> str | None:
+    """Return an error message if password fails requirements, else None."""
+    if len(password) < 8:
+        return "Password must be at least 8 characters."
+    if not _re.search(r"[A-Z]", password):
+        return "Password must contain at least one uppercase letter."
+    if not _re.search(r"[^A-Za-z0-9]", password):
+        return "Password must contain at least one special character."
+    return None
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
+async def register(body: RegisterRequest, response: Response, db: AsyncSession = Depends(get_db)):
     """Register a new user with email and password."""
+    pw_error = _validate_password(body.password)
+    if pw_error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=pw_error)
+
     # Check for existing user
     result = await db.execute(select(User).where(User.email == body.email))
     existing = result.scalar_one_or_none()
@@ -105,7 +140,8 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     await db.flush()  # populate user.id before commit
     await db.refresh(user)
 
-    token = _create_access_token(subject=str(user.id))
+    token = _create_access_token(subject=str(user.id), remember_me=True)
+    _set_auth_cookie(response, token, remember_me=True)
     return TokenResponse(
         access_token=token,
         user=UserResponse(
@@ -119,11 +155,12 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
-    form_data: OAuth2PasswordRequestForm = Depends(),
+    body: LoginRequest,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
-    """Authenticate with email (username field) and password."""
-    result = await db.execute(select(User).where(User.email == form_data.username))
+    """Authenticate with email and password."""
+    result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
 
     if user is None or not user.hashed_password:
@@ -133,14 +170,15 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not _verify_password(form_data.password, user.hashed_password):
+    if not _verify_password(body.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = _create_access_token(subject=str(user.id))
+    token = _create_access_token(subject=str(user.id), remember_me=body.remember_me)
+    _set_auth_cookie(response, token, remember_me=body.remember_me)
     return TokenResponse(
         access_token=token,
         user=UserResponse(
@@ -150,6 +188,13 @@ async def login(
             plan=user.plan,
         ),
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response):
+    """Clear the auth cookie."""
+    response.delete_cookie(key="access_token", path="/", samesite="lax")
+
 
 
 @router.get("/me", response_model=UserResponse)
@@ -237,8 +282,10 @@ async def google_callback(
         await db.flush()
         await db.refresh(user)
 
-    token = _create_access_token(subject=str(user.id))
+    token = _create_access_token(subject=str(user.id), remember_me=True)
     redirect_url = f"{frontend_cb}?token={token}"
     if existing_password_user:
         redirect_url += "&existing=true"
-    return RedirectResponse(redirect_url)
+    redirect = RedirectResponse(redirect_url)
+    _set_auth_cookie(redirect, token, remember_me=True)
+    return redirect

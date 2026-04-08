@@ -44,7 +44,7 @@ function AppNav({ user, onLogout }) {
             Build CV
           </Link>
           <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <Search size={14} /> Jobs
+            <Search size={14} /> Find jobs
           </Link>
           <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
             <LayoutDashboard size={14} />

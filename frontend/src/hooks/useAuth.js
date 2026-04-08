@@ -10,16 +10,14 @@ export const authKeys = {
 
 // ── Fetch current authenticated user ────────────────────────────────────────
 export function useCurrentUser() {
-  const token = localStorage.getItem('token')
-
   return useQuery({
     queryKey: authKeys.currentUser,
     queryFn: async () => {
       const { data } = await apiClient.get('/auth/me')
       return data
     },
-    // Only run when a token exists
-    enabled: Boolean(token),
+    // Always try — cookie auth handles the session automatically.
+    // react-query won't refetch on 401 because retry: false.
     retry: false,
   })
 }
@@ -30,18 +28,16 @@ export function useLogin() {
   const navigate = useNavigate()
 
   return useMutation({
-    mutationFn: async ({ email, password }) => {
-      // FastAPI OAuth2 expects form-encoded body for /auth/login
-      const formData = new URLSearchParams()
-      formData.append('username', email)
-      formData.append('password', password)
-
-      const { data } = await apiClient.post('/auth/login', formData, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    mutationFn: async ({ email, password, rememberMe = false }) => {
+      const { data } = await apiClient.post('/auth/login', {
+        email,
+        password,
+        remember_me: rememberMe,
       })
       return data
     },
     onSuccess: (data) => {
+      // Keep localStorage as Bearer fallback for tools that read it directly
       localStorage.setItem('token', data.access_token)
       queryClient.invalidateQueries({ queryKey: authKeys.currentUser })
       toast.success('Welcome back!')
@@ -84,7 +80,12 @@ export function useLogout() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  return () => {
+  return async () => {
+    try {
+      await apiClient.post('/auth/logout')
+    } catch {
+      // ignore — cookie will just expire
+    }
     localStorage.removeItem('token')
     queryClient.clear()
     toast.success('Logged out successfully.')

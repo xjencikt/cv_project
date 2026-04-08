@@ -91,12 +91,13 @@ function Divider() {
 function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(true)
   const loginMutation = useLogin()
 
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!email || !password) return
-    loginMutation.mutate({ email, password })
+    loginMutation.mutate({ email, password, rememberMe })
   }
 
   return (
@@ -123,6 +124,16 @@ function LoginForm() {
         placeholder="Your password"
       />
 
+      <label className="flex items-center gap-2 cursor-pointer select-none -mt-1">
+        <input
+          type="checkbox"
+          checked={rememberMe}
+          onChange={(e) => setRememberMe(e.target.checked)}
+          className="w-4 h-4 rounded accent-amber-700"
+        />
+        <span className="text-sm font-sans" style={{ color: '#7a6a40' }}>Keep me signed in for 30 days</span>
+      </label>
+
       <button
         type="submit"
         disabled={loginMutation.isPending}
@@ -148,6 +159,8 @@ function RegisterForm() {
     e.preventDefault()
     setLocalError('')
     if (password.length < 8) { setLocalError('Password must be at least 8 characters.'); return }
+    if (!/[A-Z]/.test(password)) { setLocalError('Password must contain at least one uppercase letter.'); return }
+    if (!/[^A-Za-z0-9]/.test(password)) { setLocalError('Password must contain at least one special character (e.g. !@#$%).'); return }
     if (password !== confirm) { setLocalError('Passwords do not match.'); return }
     registerMutation.mutate({ email, password })
   }
@@ -173,7 +186,7 @@ function RegisterForm() {
         label="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="At least 8 characters"
+        placeholder="Min 8 chars, 1 uppercase, 1 special"
       />
 
       <PasswordInput

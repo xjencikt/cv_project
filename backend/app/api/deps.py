@@ -1,6 +1,6 @@
 from typing import Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -14,9 +14,11 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=Fals
 
 
 async def get_current_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    bearer_token: Optional[str] = Depends(oauth2_scheme),
+    cookie_token: Optional[str] = Cookie(default=None, alias="access_token"),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    token = bearer_token or cookie_token
     """Decode JWT and return the authenticated user.
 
     Raises HTTP 401 if the token is missing, invalid, or the user is not found.
@@ -63,13 +65,15 @@ async def get_current_user(
 
 
 async def get_optional_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    bearer_token: Optional[str] = Depends(oauth2_scheme),
+    cookie_token: Optional[str] = Cookie(default=None, alias="access_token"),
     db: AsyncSession = Depends(get_db),
 ) -> Optional[User]:
     """Like get_current_user but returns None instead of raising 401."""
+    token = bearer_token or cookie_token
     if token is None:
         return None
     try:
-        return await get_current_user(token=token, db=db)
+        return await get_current_user(bearer_token=token, cookie_token=None, db=db)
     except HTTPException:
         return None

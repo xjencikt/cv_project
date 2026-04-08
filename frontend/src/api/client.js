@@ -2,6 +2,7 @@ import axios from 'axios'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
+  withCredentials: true,
 })
 
 // Request interceptor — attach Bearer token from localStorage

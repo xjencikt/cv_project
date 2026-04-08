@@ -25,7 +25,7 @@ logging.basicConfig(
 async def lifespan(app: FastAPI):
     """Application lifespan: create DB tables on startup."""
     # Import all models so SQLAlchemy registers them with Base.metadata
-    from app.models import User, Resume, Job, Optimization, Payment, CVPolish  # noqa: F401
+    from app.models import User, Resume, Job, Optimization, Payment, CVPolish, JobSearchHistory  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

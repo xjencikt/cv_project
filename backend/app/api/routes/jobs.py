@@ -1,13 +1,19 @@
+import io
 import logging
+from datetime import datetime
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
+from sqlalchemy import select, desc
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.config import settings
+from app.db.database import get_db
 from app.models.user import User
+from app.models.job_search import JobSearchHistory
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +39,42 @@ class JobMatchRequest(BaseModel):
     towns: list[TownEntry]
 
 
+# ── File text extraction ──────────────────────────────────────────────────────
+
+def _extract_text_from_pdf(data: bytes) -> str:
+    import pdfplumber
+    text_parts = []
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        for page in pdf.pages:
+            t = page.extract_text()
+            if t:
+                text_parts.append(t)
+    return "\n".join(text_parts)
+
+
+def _extract_text_from_docx(data: bytes) -> str:
+    import docx
+    doc = docx.Document(io.BytesIO(data))
+    return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+
+
+async def _extract_text_from_upload(file: UploadFile) -> str:
+    data = await file.read()
+    filename = (file.filename or "").lower()
+    if filename.endswith(".pdf"):
+        text = _extract_text_from_pdf(data)
+    elif filename.endswith(".docx"):
+        text = _extract_text_from_docx(data)
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Upload a .pdf or .docx file.",
+        )
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="Could not extract text from the file.")
+    return text
+
+
 class JobResult(BaseModel):
     title: str
     company: str
@@ -47,6 +89,23 @@ class JobMatchResponse(BaseModel):
     jobs: list[JobResult]
     extracted_title: str
     extracted_skills: list[str]
+
+
+class JobSearchHistoryItem(BaseModel):
+    id: str
+    searched_titles: list[str]
+    skills: list[str]
+    towns: list[dict]
+    jobs_count: int
+    created_at: datetime
+
+
+class JobSearchHistoryDetail(BaseModel):
+    id: str
+    towns: list[dict]
+    jobs_count: int
+    created_at: datetime
+    jobs: list[JobResult]
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -154,20 +213,39 @@ def _skill_in_job(skill: str, job_text_normalised: str) -> bool:
     return False
 
 
-def _score_match(cv_skills: list[str], job_title: str, job_description: str) -> int:
+def _score_match(
+    cv_skills: list[str],
+    job_title: str,
+    job_description: str,
+    search_titles: list[str] | None = None,
+) -> int:
     """
-    Score = how many CV skills appear in this job / min(cv_skills, 3).
-    Cap denominator at 3: matching 3 skills out of any list = 100%.
-    This keeps scores high and encouraging for partial matches.
+    Base 30% for any job returned by the title search (Adzuna returned it
+    because it matched the role — it is by definition relevant).
+    Up to 70% more for CV skills that appear in the job text.
     """
+    # Base: job was fetched for a search title derived from this CV
+    base = 0
+    if search_titles:
+        job_title_lower = job_title.lower()
+        for t in search_titles:
+            words = [w for w in t.lower().split() if len(w) > 3]
+            if words and any(w in job_title_lower for w in words):
+                base = 30
+                break
+        if base == 0:
+            # Still returned by Adzuna for this search — give a small base
+            base = 15
+
     if not cv_skills:
-        return 0
+        return base
 
     job_text = _normalise(job_title + " " + job_description)
     matched = sum(1 for s in cv_skills if _skill_in_job(s, job_text))
 
     denominator = min(len(cv_skills), 3)
-    return min(100, round(matched / denominator * 100))
+    skill_score = round(matched / denominator * 70)
+    return min(100, base + skill_score)
 
 
 async def _extract_cv_info(cv_text: str) -> dict:
@@ -255,18 +333,95 @@ def _format_salary(job: dict) -> Optional[str]:
 
 # ── Route ─────────────────────────────────────────────────────────────────────
 
+@router.get("/history", response_model=list[JobSearchHistoryItem])
+async def job_search_history(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return the authenticated user's job search history."""
+    result = await db.execute(
+        select(JobSearchHistory)
+        .where(JobSearchHistory.user_id == current_user.id)
+        .order_by(desc(JobSearchHistory.created_at))
+        .limit(50)
+    )
+    rows = result.scalars().all()
+    return [
+        JobSearchHistoryItem(
+            id=str(r.id),
+            searched_titles=r.searched_titles,
+            skills=r.skills,
+            towns=r.towns,
+            jobs_count=r.jobs_count,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+
+
+@router.get("/history/{search_id}", response_model=JobSearchHistoryDetail)
+async def job_search_detail(
+    search_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return a single job search history item with full job results."""
+    import uuid as _uuid
+    try:
+        uid = _uuid.UUID(search_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid search ID.")
+
+    result = await db.execute(
+        select(JobSearchHistory).where(
+            JobSearchHistory.id == uid,
+            JobSearchHistory.user_id == current_user.id,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Search not found.")
+
+    return JobSearchHistoryDetail(
+        id=str(row.id),
+        towns=row.towns,
+        jobs_count=row.jobs_count,
+        created_at=row.created_at,
+        jobs=[JobResult(**j) for j in (row.jobs or [])],
+    )
+
+
 @router.post("/match", response_model=JobMatchResponse)
 async def match_jobs(
-    body: JobMatchRequest,
+    file: UploadFile = File(...),
+    towns: str = Form(...),  # JSON string: [{"city": "London", "country": "gb"}]
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Find jobs matching the CV across one or more towns. Free — no credits used."""
-    if not body.cv_text.strip():
-        raise HTTPException(status_code=400, detail="CV text is required.")
-    if not body.towns:
+    """Find jobs matching the CV (PDF/DOCX) across one or more towns. Free — no credits used."""
+    import json as _json
+
+    # Parse towns
+    try:
+        towns_data = _json.loads(towns)
+        town_list = [TownEntry(**t) for t in towns_data]
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid towns format.")
+
+    if not town_list:
         raise HTTPException(status_code=400, detail="At least one town is required.")
-    if len(body.towns) > 5:
+    if len(town_list) > 5:
         raise HTTPException(status_code=400, detail="Maximum 5 towns per search.")
+
+    # Extract CV text from uploaded file
+    cv_text = await _extract_text_from_upload(file)
+
+    # Reuse existing body structure for the rest of the handler
+    class _Body:
+        pass
+    body = _Body()
+    body.cv_text = cv_text
+    body.towns = town_list
 
     # Step 1 — extract search titles + skills from CV
     try:
@@ -313,7 +468,7 @@ async def match_jobs(
 
         title = job.get("title", "")
         description = job.get("description", "")
-        score = _score_match(skills, title, description)
+        score = _score_match(skills, title, description, search_titles=search_titles)
 
         scored.append((score, JobResult(
             title=title,
@@ -328,6 +483,21 @@ async def match_jobs(
     # Step 4 — sort by score descending, return top 20
     scored.sort(key=lambda x: x[0], reverse=True)
     jobs = [j for _, j in scored[:20]]
+
+    # Save search to history — towns + job results snapshot, no CV-derived data (GDPR)
+    try:
+        record = JobSearchHistory(
+            user_id=current_user.id,
+            searched_titles=[],
+            skills=[],
+            towns=[{"city": t.city, "country": t.country} for t in body.towns],
+            jobs_count=len(jobs),
+            jobs=[j.model_dump() for j in jobs],
+        )
+        db.add(record)
+        await db.commit()
+    except Exception as exc:
+        logger.warning("Failed to save job search history: %s", exc)
 
     return JobMatchResponse(
         jobs=jobs,

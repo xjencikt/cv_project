@@ -1,8 +1,32 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle, ArrowRight, MapPin } from 'lucide-react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { useIsAuthenticated } from '../hooks/useAuth'
+
+// ── Count-up hook ─────────────────────────────────────────────────────────────
+function useCountUp(target, duration = 1200, startOnMount = true) {
+  const [value, setValue] = useState(0)
+  const started = useRef(false)
+
+  function start() {
+    if (started.current) return
+    started.current = true
+    const startTime = performance.now()
+    function tick(now) {
+      const progress = Math.min((now - startTime) / duration, 1)
+      // ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setValue(Math.round(eased * target))
+      if (progress < 1) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  useEffect(() => { if (startOnMount) start() }, [])
+
+  return { value, start }
+}
 
 // ── Chalk board decorations (ambient background writings) ─────────────────────
 function ChalkDecor() {
@@ -191,12 +215,12 @@ function PreviewPopup({ label, children }) {
         animate={{ opacity: 1, y: 0,  scale: 1 }}
         exit={{    opacity: 0, y: -6, scale: 0.97 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.5))' }}
+        style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.18))' }}
       >
         <div className="mx-auto w-3 h-3 rotate-45 -mb-1.5 rounded-sm"
-          style={{ background: '#fef3c7', marginLeft: 'calc(50% - 6px)' }} />
-        <div className="rounded-sm px-4 py-4" style={{ background: '#fef3c7', border: '1px solid #d4c8a0' }}>
-          <p className="font-chalk text-xs font-bold text-amber-800 mb-3 uppercase tracking-wider">{label}</p>
+          style={{ background: '#fff', marginLeft: 'calc(50% - 6px)', border: '1px solid #e8ddd0' }} />
+        <div className="rounded-xl px-4 py-4" style={{ background: '#fff', border: '1px solid #e8ddd0' }}>
+          <p className="font-chalk text-xs font-bold mb-3 uppercase tracking-wider" style={{ color: '#1a3828' }}>{label}</p>
           {children}
         </div>
       </motion.div>
@@ -264,6 +288,37 @@ function CoverLetterPreview() {
   )
 }
 
+function JobSearchPreview() {
+  return (
+    <PreviewPopup label="🔍 Example job matches">
+      <div className="space-y-2">
+        {[
+          { title: 'AI Python Developer', company: 'FinTech Ltd', location: 'London', score: 89, salary: '£65k–£80k' },
+          { title: 'ML Engineer', company: 'DataCo', location: 'London', score: 75, salary: '£60k–£75k' },
+          { title: 'Backend Python Dev', company: 'Startup Hub', location: 'Manchester', score: 58, salary: '£50k–£65k' },
+        ].map(({ title, company, location, score, salary }) => {
+          const color = score >= 75 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626'
+          return (
+            <div key={title} className="flex items-center gap-2 p-2 rounded border border-stone-100 bg-stone-50">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-stone-800 truncate">{title}</p>
+                <p className="text-[10px] text-stone-400">{company} · {location} · {salary}</p>
+              </div>
+              <div className="shrink-0 flex flex-col items-center gap-0.5">
+                <span className="text-xs font-bold" style={{ color }}>{score}%</span>
+                <div className="w-10 h-1 rounded-full bg-stone-200 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${score}%`, background: color }} />
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <p className="text-[10px] text-stone-400 mt-2.5 font-sans italic">Ranked by how well each job matches your CV skills.</p>
+    </PreviewPopup>
+  )
+}
+
 function LinkedInPreview() {
   return (
     <PreviewPopup label="🔗 How LinkedIn import works">
@@ -312,42 +367,49 @@ function FeatureCard({ icon, title, description, pinColor, Preview, rotation }) 
   )
 }
 
-// ── Pricing card (paper on board) ─────────────────────────────────────────────
+// ── Pricing card (metallic board style) ──────────────────────────────────────
+const PLAN_ACCENT = { blue: '#2563eb', yellow: '#e63946', green: '#16a34a' }
+
 function PricingCard({ title, price, period, description, features, cta, ctaLink, pinColor, highlighted }) {
+  const accent = PLAN_ACCENT[pinColor] || '#1a3828'
   return (
-    <div className="relative pt-4">
-      <Pin color={pinColor} />
-      <div
-        className="paper-card-clean shadow-paper-lg flex flex-col gap-5"
+    <div className="relative pt-5 h-full">
+      <MagneticPin color={accent} />
+
+      <div className="flex flex-col h-full overflow-hidden"
         style={{
-          transform: highlighted ? 'scale(1.04) rotate(-0.5deg)' : `rotate(${(Math.random() * 1.5 - 0.75).toFixed(2)}deg)`,
-          outline: highlighted ? '3px solid #f5d94e' : 'none',
-          outlineOffset: '3px',
+          background: 'linear-gradient(160deg, #ffffff 70%, #f4f6f8 100%)',
+          border: '1px solid #cdd2d8',
+          borderRadius: '4px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.07), inset 0 1px 0 rgba(255,255,255,0.9)',
         }}
       >
-        {highlighted && (
-          <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap">
-            <span className="font-chalk text-chalk-yellow text-sm font-bold px-3 py-1 rounded"
-              style={{ textShadow: '0 0 8px rgba(245,217,78,0.4)' }}>
-              ★ Most Popular ★
+        {/* Accent top bar — doubles as "Most Popular" label when highlighted */}
+        <div className="flex items-center justify-center"
+          style={{ background: accent, height: highlighted ? '28px' : '4px' }}>
+          {highlighted && (
+            <span className="text-xs font-bold font-sans tracking-wide" style={{ color: '#fff' }}>
+              ★ Most Popular
             </span>
-          </div>
-        )}
-
-        <div>
-          <h3 className="font-chalk text-2xl font-bold text-amber-900">{title}</h3>
-          <p className="text-xs text-stone-500 mt-0.5">{description}</p>
+          )}
         </div>
 
-        <div className="flex items-end gap-1">
-          <span className="font-chalk text-4xl font-bold text-stone-800">{price}</span>
-          {period && <span className="text-stone-500 text-sm mb-1">{period}</span>}
+        <div className="flex flex-col flex-1 p-6">
+        <div className="mb-4">
+          <h3 className="font-sans text-xl font-bold" style={{ color: LIGHT_TEXT }}>{title}</h3>
+          <p className="text-xs font-sans mt-0.5" style={{ color: LIGHT_DIM }}>{description}</p>
         </div>
 
-        <ul className="flex flex-col gap-2">
+        <div className="flex items-baseline gap-1 mb-4">
+          <span className="font-sans text-4xl font-extrabold" style={{ color: LIGHT_TEXT }}>{price}</span>
+          {period && <span className="text-sm font-sans" style={{ color: LIGHT_DIM }}>{period}</span>}
+        </div>
+
+        {/* flex-1 pushes button to bottom */}
+        <ul className="flex flex-col gap-2 flex-1 mb-5">
           {features.map((f) => (
-            <li key={f} className="flex items-start gap-2 text-sm text-stone-700">
-              <CheckCircle size={14} className="shrink-0 mt-0.5 text-green-600" />
+            <li key={f} className="flex items-start gap-2 text-sm font-sans" style={{ color: LIGHT_DIM }}>
+              <CheckCircle size={14} className="shrink-0 mt-0.5" style={{ color: '#16a34a' }} />
               {f}
             </li>
           ))}
@@ -355,16 +417,53 @@ function PricingCard({ title, price, period, description, features, cta, ctaLink
 
         <Link
           to={ctaLink}
-          className="mt-auto py-2.5 text-center font-chalk font-semibold text-base rounded transition-all duration-150"
-          style={{
-            backgroundColor: highlighted ? '#f5d94e' : '#1a3828',
-            color: highlighted ? '#1a2e10' : '#e8e4d9',
-            boxShadow: highlighted ? '0 3px 0 #b8a020' : '0 3px 0 #0d1a10',
-          }}
+          className="py-2.5 text-center font-sans font-semibold text-sm rounded transition-all hover:opacity-90"
+          style={{ background: accent, color: '#fff', boxShadow: `0 3px 0 ${accent}88` }}
         >
           {cta}
         </Link>
+        </div>
       </div>
+    </div>
+  )
+}
+
+// ── Whiteboard feature card ───────────────────────────────────────────────────
+function WhiteboardCard({ icon, title, accentColor, description, Preview, pinColor }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative pt-5"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onClick={() => setOpen(o => !o)}
+    >
+      <MagneticPin color={pinColor || accentColor} />
+      <div
+        className="flex flex-col gap-3 p-6 cursor-pointer"
+        style={{
+          background: 'linear-gradient(160deg, #ffffff 70%, #f4f6f8 100%)',
+          border: '1px solid #cdd2d8',
+          borderRadius: '4px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.07), inset 0 1px 0 rgba(255,255,255,0.9)',
+        }}
+      >
+        {/* Accent top bar — like a marker stripe */}
+        <div className="absolute top-0 left-0 right-0 h-1 rounded-t"
+          style={{ background: accentColor, opacity: 0.85 }} />
+
+        {/* Icon badge */}
+        <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xl mt-1"
+          style={{ background: accentColor + '15', border: `1px solid ${accentColor}30` }}>
+          {icon}
+        </div>
+
+        {/* Title — marker-pen feel via slightly heavier weight */}
+        <h3 className="font-sans text-base font-bold tracking-tight" style={{ color: LIGHT_TEXT }}>{title}</h3>
+        <p className="text-sm font-sans leading-relaxed" style={{ color: LIGHT_DIM }}>{description}</p>
+      </div>
+      <AnimatePresence>
+        {open && Preview && <Preview />}
+      </AnimatePresence>
     </div>
   )
 }
@@ -376,6 +475,34 @@ function Logo({ size = 'md' }) {
     <div className="flex items-center gap-2">
       <MapPin size={size === 'sm' ? 18 : 24} className="text-pin-red drop-shadow" style={{ color: '#e63946' }} />
       <span className={`font-chalk font-bold chalk-text ${sz}`}>TackBoard</span>
+    </div>
+  )
+}
+
+// ── Whiteboard constants ──────────────────────────────────────────────────────
+const LIGHT_BG    = '#eef0f3'   // metallic whiteboard surface
+const LIGHT_TEXT  = '#111827'   // near-black marker ink
+const LIGHT_DIM   = '#4b5563'   // faded marker text
+const LIGHT_BORDER = '#d1d5db'  // subtle metal edge
+
+// ── Magnetic pin ──────────────────────────────────────────────────────────────
+function MagneticPin({ color = '#e63946' }) {
+  return (
+    <div
+      className="absolute z-10 w-8 h-8 rounded-full"
+      style={{
+        top: '-16px',
+        left: '50%',
+        marginLeft: '-16px',
+        background: `radial-gradient(circle at 38% 35%, ${color}dd, ${color} 55%, ${color}99)`,
+        boxShadow: `0 4px 10px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.25),
+                    inset 0 1px 4px rgba(255,255,255,0.5),
+                    inset 0 -2px 4px rgba(0,0,0,0.2)`,
+      }}
+    >
+      <div className="absolute rounded-full"
+        style={{ width: '9px', height: '5px', top: '7px', left: '8px',
+          background: 'rgba(255,255,255,0.7)', filter: 'blur(1px)', transform: 'rotate(-20deg)' }} />
     </div>
   )
 }
@@ -424,7 +551,7 @@ export default function Home() {
           {/* board chalk badge */}
           <div className="inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full"
             style={{ background: 'rgba(245,217,78,0.1)', border: '1px dashed rgba(245,217,78,0.4)' }}>
-            <span className="text-chalk-yellow text-sm font-chalk">🔗 Import LinkedIn · 📝 Optimise CV · 🔍 Find Jobs</span>
+            <span className="text-chalk-yellow text-sm font-chalk">🔗 Import LinkedIn · 📝 Optimise CV · 🔍 Find jobs</span>
           </div>
 
           <h1 className="font-chalk font-bold text-chalk leading-tight"
@@ -434,10 +561,10 @@ export default function Home() {
           </h1>
 
           <p className="mt-6 text-lg text-chalk-dim leading-relaxed max-w-2xl mx-auto font-sans">
-            Import your LinkedIn profile, let AI optimise your CV and score it for ATS,
-            then search real job listings across{' '}
-            <span className="text-chalk-yellow font-medium">14 countries</span>{' '}
-            — all in one place.
+            Import LinkedIn, optimise your CV, search real jobs across{' '}
+            <span className="text-chalk-yellow font-medium">14 countries</span>.{' '}
+            Use one tool or all three —{' '}
+            <span className="text-chalk-yellow font-medium">in any order, independently.</span>
           </p>
 
           {/* Mini feature pills */}
@@ -475,163 +602,121 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Features — papers pinned to board ── */}
-      <section className="relative py-20 px-6">
-        {/* Animated chalk text — HTML so position matches layout at all sizes */}
-        <style>{`
-          @keyframes chalkReveal {
-            0%,100% { clip-path: inset(0 100% 0 0); opacity: 0; }
-            5%       { opacity: 0.58; }
-            38%,80%  { clip-path: inset(0 0% 0 0); opacity: 0.58; }
-            98%      { clip-path: inset(0 100% 0 0); opacity: 0; }
-          }
-          @keyframes chalkLine {
-            0%,4%,100% { width: 0; opacity: 0; }
-            8%,80%     { width: 100%; opacity: 0.45; }
-            98%        { width: 0; opacity: 0; }
-          }
-        `}</style>
-        <div aria-hidden="true" style={{
-          position: 'absolute', top: '-28px', left: '7.5%',
-          transform: 'rotate(-2.5deg)', pointerEvents: 'none', zIndex: 0,
-        }}>
-          <div style={{
-            fontFamily: "'Caveat', cursive",
-            fontSize: 'clamp(22px, 3vw, 30px)',
-            color: '#f5d94e', whiteSpace: 'nowrap', lineHeight: 1, paddingRight: '8px',
-            animation: 'chalkReveal 10s 2s infinite',
-            clipPath: 'inset(0 100% 0 0)', opacity: 0,
-          }}>
-            You're almost perfect, just need a perfect resume
-          </div>
-          <div style={{
-            height: '2px', background: '#e8e4d9', borderRadius: '2px',
-            width: 0, opacity: 0, marginTop: '4px',
-            animation: 'chalkLine 10s 2s infinite',
-          }} />
+      {/* ── Wave transition dark → light ── */}
+      <div style={{ lineHeight: 0, background: '#1c2b1e' }}>
+        <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"
+          style={{ display: 'block', width: '100%', height: '80px' }}>
+          <path d="M0,0 C360,80 1080,0 1440,60 L1440,80 L0,80 Z" fill={LIGHT_BG} />
+        </svg>
+      </div>
+
+      {/* ── Features — whiteboard ── */}
+      <section className="py-20 px-6" style={{
+        background: `
+          linear-gradient(180deg, #e8ecef 0%, #eef0f3 40%, #e8ecef 100%)
+        `,
+        backgroundImage: `
+          linear-gradient(180deg, #e8ecef 0%, #eef0f3 40%, #e8ecef 100%),
+          repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(180,195,210,0.15) 40px)
+        `,
+        boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.08), inset 0 -2px 8px rgba(0,0,0,0.05)',
+      }}>
+        {/* Metallic board edge top */}
+        <div style={{ position: 'relative' }}>
+          <div className="absolute -top-20 left-0 right-0 h-3 pointer-events-none"
+            style={{ background: 'linear-gradient(180deg, rgba(180,195,210,0.4) 0%, transparent 100%)' }} />
         </div>
 
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-center font-chalk text-4xl chalk-text mb-4">
-            Everything on One Board 📚
+          <h2 className="text-center text-4xl mb-2 font-sans font-bold" style={{ color: LIGHT_TEXT }}>
+            Everything on One Board
           </h2>
-          <p className="text-center text-chalk-dim mb-16 font-sans">
-            Five tools. One workflow. From LinkedIn profile to job offer.
+          <p className="text-center mb-16 font-sans text-base" style={{ color: LIGHT_DIM }}>
+            Five tools. Use any one — or all of them.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 mb-10">
-            <FeatureCard
-              icon="🔗"
-              title="LinkedIn Import"
-              description="Download your LinkedIn profile as a PDF and upload it here. TackBoard fills your entire CV form instantly — no copy-pasting, completely free."
-              pinColor="blue"
-              Preview={LinkedInPreview}
-              rotation={0.6}
-            />
-            <FeatureCard
-              icon="📝"
-              title="CV Rewriting"
-              description="AI rewrites your bullet points to match a job description, using the exact keywords ATS systems scan for. Before-and-after scoring included."
-              pinColor="red"
-              Preview={RewritePreview}
-              rotation={-0.8}
-            />
-            <FeatureCard
-              icon="🎯"
-              title="ATS Score"
-              description="Get a before-and-after ATS compatibility score. See which keywords you're missing and which you've nailed for this specific role."
-              pinColor="yellow"
-              Preview={ATSPreview}
-              rotation={0.5}
-            />
+            {[
+              { icon: '🔗', title: 'LinkedIn Import', accentColor: '#0077b5', pinColor: '#0077b5', desc: 'Download your LinkedIn PDF and upload it — your entire CV form fills in seconds. Free, no credits used.', Preview: LinkedInPreview },
+              { icon: '📝', title: 'CV Rewriting', accentColor: '#e63946', pinColor: '#e63946', desc: 'AI rewrites your bullet points using exact ATS keywords for the job you\'re targeting. Before-and-after scoring included.', Preview: RewritePreview },
+              { icon: '🎯', title: 'ATS Score', accentColor: '#d97706', pinColor: '#d97706', desc: 'See exactly how well your CV scores for a specific role and which keywords are missing.', Preview: ATSPreview },
+            ].map(({ icon, title, accentColor, pinColor, desc, Preview }) => (
+              <WhiteboardCard key={title} icon={icon} title={title} accentColor={accentColor} pinColor={pinColor} description={desc} Preview={Preview} />
+            ))}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 max-w-2xl mx-auto">
-            <FeatureCard
-              icon="✉️"
-              title="Cover Letter"
-              description="Generate a tailored cover letter for any job in seconds. Incorporates keywords from the job posting automatically."
-              pinColor="green"
-              Preview={CoverLetterPreview}
-              rotation={-0.4}
-            />
-            <FeatureCard
-              icon="🔍"
-              title="Job Search"
-              description="Paste your CV, pick your cities — TackBoard searches real job listings across 14 countries and ranks them by how well they match your skills."
-              pinColor="red"
-              Preview={null}
-              rotation={0.7}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── How it works — steps on board ── */}
-      <section className="py-20 px-6">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-center font-chalk text-4xl chalk-text mb-16">
-            How It Works 🖊️
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
-              { n: '①', title: 'Import from LinkedIn', desc: 'Download your LinkedIn PDF and upload it — your CV form fills in seconds. Or paste your CV directly.' },
-              { n: '②', title: 'Optimise your CV', desc: 'Paste a job description. AI rewrites your bullets, scores ATS compatibility, and writes a cover letter.' },
-              { n: '③', title: 'Search for jobs', desc: 'Pick up to 5 cities across 14 countries. We find real listings ranked by how well they match your CV.' },
-              { n: '④', title: 'Apply with confidence', desc: 'Click Apply on any matched job. Your CV is already tailored — you\'re ready to send.' },
-            ].map(({ n, title, desc }) => (
-              <div
-                key={n}
-                className="group flex flex-col items-center gap-3 text-center px-6 py-8 rounded-lg cursor-default transition-all duration-200"
-                style={{
-                  background: 'rgba(245,217,78,0)',
-                  border: '1px solid transparent',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = 'rgba(232,228,217,0.12)'
-                  e.currentTarget.style.border = '1px solid rgba(245,217,78,0.35)'
-                  e.currentTarget.style.transform = 'translateY(-4px)'
-                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.3)'
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = 'rgba(245,217,78,0)'
-                  e.currentTarget.style.border = '1px solid transparent'
-                  e.currentTarget.style.transform = 'translateY(0)'
-                  e.currentTarget.style.boxShadow = 'none'
-                }}
-              >
-                <span className="font-chalk text-5xl text-chalk-yellow transition-all duration-200 group-hover:scale-110" style={{ textShadow: '0 0 12px rgba(245,217,78,0.3)' }}>
-                  {n}
-                </span>
-                <h3 className="font-chalk text-xl text-chalk font-semibold">{title}</h3>
-                <p className="text-sm text-chalk-dim font-sans">{desc}</p>
-              </div>
+              { icon: '✉️', title: 'Cover Letter', accentColor: '#16a34a', pinColor: '#16a34a', desc: 'Generate a tailored cover letter for any job posting in seconds. Keywords woven in automatically.', Preview: CoverLetterPreview },
+              { icon: '🔍', title: 'Job Search', accentColor: '#7c3aed', pinColor: '#7c3aed', desc: 'Paste your CV, pick cities across 14 countries — real job listings ranked by how well they match your skills.', Preview: JobSearchPreview },
+            ].map(({ icon, title, accentColor, pinColor, desc, Preview }) => (
+              <WhiteboardCard key={title} icon={icon} title={title} accentColor={accentColor} pinColor={pinColor} description={desc} Preview={Preview} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* chalk divider */}
-      <div className="max-w-5xl mx-auto px-6">
-        <hr className="chalk-divider" />
-      </div>
-
-      {/* ── Pricing ── */}
-      <section id="pricing" className="py-24 px-6">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-center font-chalk text-4xl chalk-text mb-4">
-            Tuition 💰
+      {/* ── Use it your way ── */}
+      <section className="py-20 px-6" style={{ background: 'linear-gradient(180deg, #eef0f3 0%, #e4e8ec 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6)' }}>
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-center font-chalk text-4xl mb-3" style={{ color: LIGHT_TEXT }}>
+            Use It Your Way
           </h2>
-          <p className="text-center text-chalk-dim mb-20 font-sans">
-            Start free. Pay only when you need more lessons.
+          <p className="text-center mb-3 font-sans text-base" style={{ color: LIGHT_DIM }}>
+            Each tool works independently — no order required.
+          </p>
+          <p className="text-center mb-14 font-sans text-sm px-4" style={{ color: '#a89080' }}>
+            Just want to search jobs in Berlin? Go ahead. Only need a cover letter? Done.
+            Want the full workflow? That works too.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 mb-6">
+            {[
+              { icon: '🔗', title: 'Import LinkedIn', desc: 'Upload your LinkedIn PDF and get a filled CV form instantly. Nothing else required.', color: '#0077b5' },
+              { icon: '📝', title: 'Optimise a CV', desc: 'Paste your CV and a job description. Get an AI-rewritten CV, ATS score, and cover letter.', color: '#e63946' },
+              { icon: '🔍', title: 'Search for jobs', desc: 'Paste any CV text, pick your cities — get ranked job listings from 14 countries. Free.', color: '#7c3aed' },
+            ].map(({ icon, title, desc, color }) => (
+              <div key={title} className="relative pt-5">
+                <MagneticPin color={color} />
+                <div className="flex flex-col gap-3 p-6"
+                  style={{
+                    background: 'linear-gradient(160deg, #ffffff 70%, #f4f6f8 100%)',
+                    border: '1px solid #cdd2d8', borderRadius: '4px',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.07), inset 0 1px 0 rgba(255,255,255,0.9)',
+                  }}>
+                  <div className="absolute top-0 left-0 right-0 h-1 rounded-t" style={{ background: color, opacity: 0.85 }} />
+                  <div className="text-3xl mt-1">{icon}</div>
+                  <h3 className="font-sans text-base font-bold tracking-tight" style={{ color: LIGHT_TEXT }}>{title}</h3>
+                  <p className="text-sm font-sans leading-relaxed" style={{ color: LIGHT_DIM }}>{desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Or combine them note */}
+          <div className="text-center mt-10 py-5 px-6 rounded-xl"
+            style={{ background: '#1a3828', color: '#e8e4d9' }}>
+            <p className="font-chalk text-xl mb-1">Or combine all three for the full workflow</p>
+            <p className="text-sm font-sans opacity-70">Import LinkedIn → optimise CV → search jobs → apply. It takes under 5 minutes.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Pricing ── */}
+      <section id="pricing" className="py-24 px-6" style={{ background: 'linear-gradient(180deg, #eef0f3 0%, #e8ecef 100%)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.06)' }}>
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-center font-sans font-bold text-4xl mb-3" style={{ color: LIGHT_TEXT }}>
+            Pricing
+          </h2>
+          <p className="text-center mb-20 font-sans" style={{ color: LIGHT_DIM }}>
+            Start free. Pay only when you need more.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-stretch">
             <PricingCard
               title="Free Audit"
               price="$0"
               description="Try it, no card needed"
-              features={['3 resume optimizations', 'ATS score', 'Keyword analysis', 'Cover letter', 'PDF / DOCX download']}
+              features={['3 CV optimisations', 'ATS score', 'Keyword analysis', 'Cover letter', 'LinkedIn import', 'Job search — unlimited']}
               cta="Enroll Free"
               ctaLink="/login"
               pinColor="blue"
@@ -640,19 +725,19 @@ export default function Home() {
               title="Pay-as-you-go"
               price="$4"
               period="/ 10 credits"
-              description="Pay only when you study"
-              features={['10 credits pack', 'ATS score', 'Keyword analysis', 'Cover letter', 'PDF / DOCX download', 'Optimization history']}
+              description="Top up whenever you need"
+              features={['10 credits pack', 'ATS score', 'Keyword analysis', 'Cover letter', 'LinkedIn import', 'Job search — unlimited', 'Optimisation history']}
               cta="Buy Credits — $4"
               ctaLink="/login"
               pinColor="yellow"
               highlighted
             />
             <PricingCard
-              title="Pro Student"
+              title="Pro"
               price="$14"
               period="/ month"
               description="For serious job seekers"
-              features={['Unlimited optimizations', 'Priority processing', 'ATS score', 'Keyword analysis', 'Cover letter', 'Full history', 'Email support']}
+              features={['Unlimited optimisations', 'Priority processing', 'ATS score', 'Keyword analysis', 'Cover letter', 'LinkedIn import', 'Job search — unlimited', 'Full history', 'Email support']}
               cta="Subscribe — $14/mo"
               ctaLink="/login"
               pinColor="green"
@@ -661,28 +746,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Footer — board frame bottom ── */}
-      <footer className="board-frame border-t-2 border-board-frame py-10 px-6 mt-8">
+      {/* ── Footer ── */}
+      <footer style={{ background: '#1c2b1e', borderTop: '1px solid rgba(255,255,255,0.08)' }} className="py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <MapPin size={28} className="text-pin-red drop-shadow" style={{ color: '#e63946' }} />
-            <span className="font-chalk font-bold chalk-text text-3xl">TackBoard</span>
+            <MapPin size={24} style={{ color: '#e63946' }} />
+            <span className="font-chalk font-bold chalk-text text-2xl">TackBoard</span>
           </div>
           <div className="flex items-center gap-5">
-            <a href="https://www.linkedin.com/in/tomáš-jenčík-1b7021243" target="_blank" rel="noopener noreferrer" title="LinkedIn" style={{ color: '#0a66c2', opacity: 0.8 }} className="hover:opacity-100 transition-opacity flex items-center">
-              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <a href="https://www.linkedin.com/in/tomáš-jenčík-1b7021243" target="_blank" rel="noopener noreferrer"
+              style={{ color: '#0a66c2', opacity: 0.85 }} className="hover:opacity-100 transition-opacity">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
-                <rect x="2" y="9" width="4" height="12"/>
-                <circle cx="4" cy="4" r="2"/>
+                <rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>
               </svg>
             </a>
-            <a href="https://github.com/xjencikt" target="_blank" rel="noopener noreferrer" title="GitHub" className="hover:opacity-100 transition-opacity flex items-center" style={{ color: '#e8e4d9', opacity: 0.7 }}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <a href="https://github.com/xjencikt" target="_blank" rel="noopener noreferrer"
+              style={{ color: '#e8e4d9', opacity: 0.7 }} className="hover:opacity-100 transition-opacity">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
               </svg>
             </a>
-            <p className="text-base text-chalk-dim opacity-60 font-sans">
-              © {new Date().getFullYear()} TackBoard. All rights reserved.
+            <p className="text-sm text-chalk-dim opacity-60 font-sans">
+              © {new Date().getFullYear()} TackBoard
             </p>
           </div>
         </div>

@@ -1,9 +1,10 @@
 import { Suspense, lazy, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, Coins, LogOut, Calendar, ChevronRight, Sparkles, Loader2, FileText, LayoutDashboard } from 'lucide-react'
+import { MapPin, Coins, LogOut, Calendar, ChevronRight, Sparkles, Loader2, FileText, Search, Briefcase, ExternalLink } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import { useOptimizationHistory, useOptimization } from '../hooks/useOptimize'
 import { useCVPolishHistory, useCVPolishDetail } from '../hooks/useCVHistory'
+import { useJobHistory, useJobHistoryDetail } from '../hooks/useJobHistory'
 
 // Lazy so a crash inside never blanks the whole page
 const ResultsView = lazy(() => import('./ResultsView'))
@@ -162,6 +163,74 @@ function CVPolishModal({ id, onClose }) {
   )
 }
 
+// ── Job search detail modal ───────────────────────────────────────────────────
+const FLAG_MAP = {
+  gb: '🇬🇧', us: '🇺🇸', au: '🇦🇺', ca: '🇨🇦', de: '🇩🇪',
+  fr: '🇫🇷', nl: '🇳🇱', nz: '🇳🇿', za: '🇿🇦', in: '🇮🇳',
+  sg: '🇸🇬', at: '🇦🇹', be: '🇧🇪', ch: '🇨🇭',
+}
+
+function ScoreBar({ score }) {
+  const color = score >= 60 ? '#16a34a' : score >= 35 ? '#d97706' : '#dc2626'
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: '#e7e0d0' }}>
+        <div className="h-full rounded-full" style={{ width: `${score}%`, background: color }} />
+      </div>
+      <span className="text-xs font-bold font-sans shrink-0" style={{ color }}>{score}%</span>
+    </div>
+  )
+}
+
+function JobSearchModal({ id, onClose }) {
+  const { data, isLoading } = useJobHistoryDetail(id)
+
+  return (
+    <Modal title="🔍 Job Search Results" onClose={onClose}>
+      {isLoading ? (
+        <div className="flex items-center justify-center gap-2 py-16" style={{ color: '#7a6a40' }}>
+          <Loader2 size={20} className="animate-spin" />Loading…
+        </div>
+      ) : data ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-xs font-sans" style={{ color: '#7a6a40' }}>
+            Searched in {data.towns.map(t => `${FLAG_MAP[t.country] ?? ''} ${t.city}`).join(', ')} · {data.jobs_count} jobs found
+          </p>
+          {data.jobs.length === 0 ? (
+            <p className="text-center py-12 font-sans" style={{ color: '#a09060' }}>No jobs were recorded for this search.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {data.jobs.map((job, i) => (
+                <div key={job.url ?? i} className="rounded p-4 flex flex-col gap-2"
+                  style={{ background: '#fef3e0', border: '1px solid #d4c8a0' }}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-chalk font-semibold text-sm leading-tight" style={{ color: '#2c2416' }}>{job.title}</p>
+                      <p className="text-xs mt-0.5 font-sans" style={{ color: '#7a6a40' }}>
+                        {job.company} · {job.location}
+                        {job.salary && <span style={{ color: '#2a7a4a' }}> · {job.salary}</span>}
+                      </p>
+                    </div>
+                    <a href={job.url} target="_blank" rel="noopener noreferrer"
+                      className="shrink-0 text-xs font-medium px-2 py-1 rounded font-sans flex items-center gap-1"
+                      style={{ background: '#1a3828', color: '#e8e4d9' }}>
+                      Apply <ExternalLink size={10} />
+                    </a>
+                  </div>
+                  <ScoreBar score={job.match_score} />
+                  <p className="text-xs font-sans leading-relaxed line-clamp-3" style={{ color: '#5a4a2a' }}>{job.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="text-center py-16 font-sans" style={{ color: '#a09060' }}>Could not load results.</p>
+      )}
+    </Modal>
+  )
+}
+
 // ── Empty state ───────────────────────────────────────────────────────────────
 function EmptyState({ type }) {
   const isCV = type === 'cv'
@@ -187,20 +256,30 @@ function EmptyState({ type }) {
   )
 }
 
+// ── Flag map for job search history ──────────────────────────────────────────
+const FLAG = {
+  gb: '🇬🇧', us: '🇺🇸', au: '🇦🇺', ca: '🇨🇦', de: '🇩🇪',
+  fr: '🇫🇷', nl: '🇳🇱', nz: '🇳🇿', za: '🇿🇦', in: '🇮🇳',
+  sg: '🇸🇬', at: '🇦🇹', be: '🇧🇪', ch: '🇨🇭',
+}
+
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { data: user } = useCurrentUser()
   const { data: optimizations, isLoading: loadingOpt } = useOptimizationHistory()
   const { data: cvPolishes, isLoading: loadingCV } = useCVPolishHistory()
+  const { data: jobSearches, isLoading: loadingJobs } = useJobHistory()
   const logout = useLogout()
 
   const [tab, setTab] = useState('cv')
   const [selectedOptId, setSelectedOptId] = useState(null)
   const [selectedCVId, setSelectedCVId] = useState(null)
+  const [selectedJobId, setSelectedJobId] = useState(null)
 
   const credits = user?.credits ?? 0
   const optItems = optimizations ?? []
   const cvItems  = cvPolishes ?? []
+  const jobItems = jobSearches ?? []
 
   return (
     <div className="min-h-screen">
@@ -218,6 +297,9 @@ export default function Dashboard() {
             </Link>
             <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
               <FileText size={13} />Build CV
+            </Link>
+            <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
+              <Search size={13} />Find jobs
             </Link>
           </div>
           <div className="flex items-center gap-4">
@@ -239,8 +321,9 @@ export default function Dashboard() {
         {/* Tab switcher */}
         <div className="flex gap-1 mb-8">
           {[
-            { id: 'cv',  label: '✏️ CV Polishes',    count: cvItems.length },
-            { id: 'opt', label: '📊 ATS Optimizer',  count: optItems.length },
+            { id: 'cv',   label: '✏️ CV Polishes',    count: cvItems.length },
+            { id: 'opt',  label: '📊 ATS Optimizer',  count: optItems.length },
+            { id: 'jobs', label: '🔍 Job Searches',   count: jobItems.length },
           ].map(t => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)}
               className="px-5 py-2.5 rounded-t font-chalk text-sm font-semibold transition-all duration-150"
@@ -304,10 +387,67 @@ export default function Dashboard() {
             </div>
           )
         )}
+        {/* Job Searches tab */}
+        {tab === 'jobs' && (
+          loadingJobs ? (
+            <div className="flex items-center justify-center gap-2 py-24 text-chalk-dim font-sans">
+              <Loader2 size={18} className="animate-spin" style={{ color: '#f5d94e' }} />Loading…
+            </div>
+          ) : jobItems.length === 0 ? (
+            <div className="col-span-full flex flex-col items-center justify-center gap-6 py-20 text-center">
+              <div className="font-chalk text-5xl opacity-20">🔍</div>
+              <div>
+                <h3 className="font-chalk text-2xl chalk-text">No job searches yet</h3>
+                <p className="mt-2 text-chalk-dim font-sans text-sm max-w-xs mx-auto">
+                  Paste your CV and pick some cities to find matching jobs.
+                </p>
+              </div>
+              <Link to="/jobs" className="btn-chalk">
+                <Search size={15} /> Find Jobs
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {jobItems.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedJobId(item.id)}
+                  className="paper-card-clean flex flex-col gap-3 text-left w-full transition-all duration-150"
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 16px 36px rgba(0,0,0,0.6)' }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '' }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-chalk font-semibold text-base" style={{ color: '#2c2416' }}>
+                        Job Search
+                      </p>
+                      <p className="text-xs mt-0.5" style={{ color: '#7a6a40' }}>
+                        {item.towns.map(t => `${FLAG[t.country] ?? ''} ${t.city}`).join(' · ')}
+                      </p>
+                    </div>
+                    <span className="font-chalk text-sm shrink-0" style={{ color: '#2a7a4a' }}>
+                      {item.jobs_count} jobs
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between mt-auto pt-1">
+                    <div className="flex items-center gap-1 text-xs" style={{ color: '#a09060' }}>
+                      <Calendar size={11} />{fmt(item.created_at)}
+                    </div>
+                    <span className="flex items-center gap-1 text-xs font-medium font-sans" style={{ color: '#8a5c10' }}>
+                      View results <ChevronRight size={11} />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )
+        )}
       </main>
 
-      {selectedOptId && <OptimizerModal id={selectedOptId} onClose={() => setSelectedOptId(null)} />}
-      {selectedCVId  && <CVPolishModal  id={selectedCVId}  onClose={() => setSelectedCVId(null)}  />}
+      {selectedOptId && <OptimizerModal  id={selectedOptId} onClose={() => setSelectedOptId(null)} />}
+      {selectedCVId  && <CVPolishModal   id={selectedCVId}  onClose={() => setSelectedCVId(null)}  />}
+      {selectedJobId && <JobSearchModal  id={selectedJobId} onClose={() => setSelectedJobId(null)} />}
     </div>
   )
 }
