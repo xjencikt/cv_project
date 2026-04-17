@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     # Adzuna job search
     ADZUNA_APP_ID: str = ""
     ADZUNA_APP_KEY: str = ""
+    # SMTP email
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
 
     model_config = {"env_file": ("../.env", ".env"), "env_file_encoding": "utf-8", "extra": "ignore"}
 

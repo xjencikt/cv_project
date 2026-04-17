@@ -1,8 +1,9 @@
 import { useState, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, Plus, Trash2, Sparkles, Download, FileText, Linkedin, Upload, X, Search } from 'lucide-react'
+import { Plus, Trash2, Sparkles, Download, Linkedin, Upload, X } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import { usePolishCV, useImportLinkedIn } from '../hooks/useCVBuilder'
+import VerificationBanner from '../components/VerificationBanner'
+import AppNav from '../components/AppNav'
 import toast from 'react-hot-toast'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -25,38 +26,6 @@ const initialCV = {
   skills: '',   // comma-separated string for easy editing
 }
 
-// ── Nav ───────────────────────────────────────────────────────────────────────
-function AppNav({ user, onLogout }) {
-  return (
-    <header className="sticky top-0 z-40 board-frame">
-      <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-1.5">
-            <MapPin size={18} style={{ color: '#e63946' }} />
-            <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
-          </Link>
-          <span className="text-chalk-dim opacity-30">|</span>
-          <Link to="/app" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <FileText size={14} /> Optimizer
-          </Link>
-          <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <Search size={14} /> Find jobs
-          </Link>
-          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LayoutDashboard size={14} /> History
-          </Link>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="credit-badge">📌 {user?.credits ?? 0} credits</div>
-          {user?.email && <span className="text-sm text-chalk-dim opacity-60 hidden sm:block font-sans">{user.email}</span>}
-          <button onClick={onLogout} className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LogOut size={14} /><span className="hidden sm:inline">Leave</span>
-          </button>
-        </div>
-      </div>
-    </header>
-  )
-}
 
 // ── Section header ────────────────────────────────────────────────────────────
 function SectionHeader({ children }) {
@@ -467,6 +436,7 @@ export default function CVBuilderPage() {
       <div className="min-h-screen flex flex-col no-print-wrapper">
         <div className="no-print">
           <AppNav user={user} onLogout={logout} />
+          {user && !user.email_verified && <VerificationBanner email={user.email} />}
         </div>
 
         <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-10">

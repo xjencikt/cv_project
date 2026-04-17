@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle, ArrowRight, MapPin } from 'lucide-react'
+import { CheckCircle, ArrowRight, MapPin, Sun, Moon } from 'lucide-react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { useIsAuthenticated } from '../hooks/useAuth'
+import { useTheme } from '../context/ThemeContext'
 
 // ── Count-up hook ─────────────────────────────────────────────────────────────
 function useCountUp(target, duration = 1200, startOnMount = true) {
@@ -29,7 +30,9 @@ function useCountUp(target, duration = 1200, startOnMount = true) {
 }
 
 // ── Chalk board decorations (ambient background writings) ─────────────────────
-function ChalkDecor() {
+function ChalkDecor({ theme }) {
+  const ink  = theme === 'light' ? '#1a1a1a' : '#f5f3ed'
+  const inky = theme === 'light' ? '#7a5f00' : '#f5d94e'
   return (
     <svg
       aria-hidden="true"
@@ -40,10 +43,10 @@ function ChalkDecor() {
     >
       <defs>
         <style>{`
-          .ck  { font-family: 'Caveat', cursive; fill: #f5f3ed; }
-          .cky { font-family: 'Caveat', cursive; fill: #f5d94e; }
-          .cl  { stroke: #f5f3ed; stroke-linecap: round; fill: none; }
-          .cly { stroke: #f5d94e; stroke-linecap: round; fill: none; }
+          .ck  { font-family: 'Caveat', cursive; fill: ${ink}; }
+          .cky { font-family: 'Caveat', cursive; fill: ${inky}; }
+          .cl  { stroke: ${ink}; stroke-linecap: round; fill: none; }
+          .cly { stroke: ${inky}; stroke-linecap: round; fill: none; }
         `}</style>
 
       </defs>
@@ -510,16 +513,25 @@ function MagneticPin({ color = '#e63946' }) {
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function Home() {
   const isAuthenticated = useIsAuthenticated()
+  const { theme, toggle } = useTheme()
 
   return (
     <div className="min-h-screen" style={{ position: 'relative' }}>
-      <ChalkDecor />
+      <ChalkDecor theme={theme} />
 
       {/* ── Board frame / Nav ── */}
       <header className="sticky top-0 z-50 board-frame">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Logo />
           <nav className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggle}
+              className="flex items-center justify-center w-8 h-8 rounded text-chalk-dim hover:text-chalk transition-colors"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             {isAuthenticated ? (
               <Link to="/app" className="btn-chalk text-sm px-5 py-2">
                 My Board →
@@ -577,7 +589,10 @@ export default function Home() {
               { icon: '🔍', label: 'Job search' },
             ].map(({ icon, label }) => (
               <span key={label} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-sans"
-                style={{ background: 'rgba(232,228,217,0.1)', border: '1px solid rgba(232,228,217,0.2)', color: '#e8e4d9' }}>
+                style={theme === 'light'
+                  ? { background: 'rgba(26,26,26,0.07)', border: '1px solid rgba(26,26,26,0.18)', color: '#1a1a1a' }
+                  : { background: 'rgba(232,228,217,0.1)', border: '1px solid rgba(232,228,217,0.2)', color: '#e8e4d9' }
+                }>
                 {icon} {label}
               </span>
             ))}
@@ -603,7 +618,7 @@ export default function Home() {
       </section>
 
       {/* ── Wave transition dark → light ── */}
-      <div style={{ lineHeight: 0, background: '#1c2b1e' }}>
+      <div style={{ lineHeight: 0, background: theme === 'light' ? '#f8f5ee' : '#1c2b1e' }}>
         <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"
           style={{ display: 'block', width: '100%', height: '80px' }}>
           <path d="M0,0 C360,80 1080,0 1440,60 L1440,80 L0,80 Z" fill={LIGHT_BG} />
@@ -694,7 +709,10 @@ export default function Home() {
 
           {/* Or combine them note */}
           <div className="text-center mt-10 py-5 px-6 rounded-xl"
-            style={{ background: '#1a3828', color: '#e8e4d9' }}>
+            style={theme === 'light'
+              ? { background: '#e8f0ea', color: '#1a2e10', border: '1px solid #c0d8c8' }
+              : { background: '#1a3828', color: '#e8e4d9' }
+            }>
             <p className="font-chalk text-xl mb-1">Or combine all three for the full workflow</p>
             <p className="text-sm font-sans opacity-70">Import LinkedIn → optimise CV → search jobs → apply. It takes under 5 minutes.</p>
           </div>
@@ -747,7 +765,10 @@ export default function Home() {
       </section>
 
       {/* ── Footer ── */}
-      <footer style={{ background: '#1c2b1e', borderTop: '1px solid rgba(255,255,255,0.08)' }} className="py-10 px-6">
+      <footer style={theme === 'light'
+        ? { background: '#f0ede5', borderTop: '1px solid rgba(0,0,0,0.1)' }
+        : { background: '#1c2b1e', borderTop: '1px solid rgba(255,255,255,0.08)' }
+      } className="py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <MapPin size={24} style={{ color: '#e63946' }} />
@@ -762,7 +783,7 @@ export default function Home() {
               </svg>
             </a>
             <a href="https://github.com/xjencikt" target="_blank" rel="noopener noreferrer"
-              style={{ color: '#e8e4d9', opacity: 0.7 }} className="hover:opacity-100 transition-opacity">
+              style={{ color: theme === 'light' ? '#1a1a1a' : '#e8e4d9', opacity: 0.7 }} className="hover:opacity-100 transition-opacity">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
               </svg>
@@ -770,6 +791,13 @@ export default function Home() {
             <p className="text-sm text-chalk-dim opacity-60 font-sans">
               © {new Date().getFullYear()} TackBoard
             </p>
+          </div>
+          <div className="flex items-center gap-4 text-sm opacity-60">
+            <Link to="/terms" className="hover:opacity-100 transition-opacity font-sans"
+              style={{ color: theme === 'light' ? '#1a1a1a' : '#e8e4d9' }}>Terms</Link>
+            <span style={{ color: theme === 'light' ? '#1a1a1a' : '#e8e4d9' }}>·</span>
+            <Link to="/privacy" className="hover:opacity-100 transition-opacity font-sans"
+              style={{ color: theme === 'light' ? '#1a1a1a' : '#e8e4d9' }}>Privacy</Link>
           </div>
         </div>
       </footer>

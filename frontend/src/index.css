@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme tokens ──────────────────────────────────────────────────────────── */
+:root {
+  --chalk:        #e8e4d9;
+  --chalk-white:  #f0ede4;
+  --chalk-yellow: #f5d94e;
+  --chalk-blue:   #9dcfe8;
+  --chalk-pink:   #f5a0b0;
+  --chalk-green:  #7de8b0;
+  --chalk-dim:    #b0aa98;
+}
+
+html[data-theme='light'] {
+  --chalk:        #1a1a1a;
+  --chalk-white:  #1a1a1a;
+  --chalk-yellow: #7a5f00;
+  --chalk-blue:   #1a5f8a;
+  --chalk-pink:   #a02040;
+  --chalk-green:  #1a7048;
+  --chalk-dim:    #5a6272;
+}
+
 @layer base {
   *,
   *::before,
@@ -380,4 +401,98 @@
 .diff-viewer-wrapper pre {
   font-size: 0.8125rem !important;
   line-height: 1.6 !important;
+}
+
+/* ── Light mode overrides ──────────────────────────────────────────────────── */
+html[data-theme='light'] {
+  /* Replace cork board with soft warm linen */
+  background-color: #e8e0d0;
+  background-image: none;
+  box-shadow: inset 0 0 80px rgba(0,0,0,0.06);
+}
+
+html[data-theme='light'] body {
+  background-color: #f8f5ee;
+  background-image: none;
+  color: #1a1a1a;
+  border-color: #c0b8a8;
+  box-shadow:
+    inset 0 0 0 2px #d8d0c0,
+    0 4px 24px rgba(0,0,0,0.12);
+}
+
+html[data-theme='light'] .board-frame {
+  background-color: #ffffff;
+  border-bottom: 3px solid #e0ddd5;
+  box-shadow:
+    0 1px 0 rgba(0,0,0,0.06),
+    0 2px 8px rgba(0,0,0,0.07);
+}
+
+html[data-theme='light'] .mobile-menu {
+  background-color: #ffffff;
+}
+
+html[data-theme='light'] .chalk-text {
+  color: #1a2e10;
+  text-shadow: none;
+}
+
+html[data-theme='light'] .chalk-text-yellow {
+  color: #7a5f00;
+  text-shadow: none;
+}
+
+html[data-theme='light'] .nav-active-link {
+  background: rgba(26,46,16,0.08);
+  border-radius: 4px;
+}
+
+html[data-theme='light'] .credit-badge {
+  background: rgba(122,95,0,0.08);
+  border-color: rgba(122,95,0,0.35);
+  color: #7a5f00;
+}
+
+html[data-theme='light'] .credit-badge-empty {
+  background: rgba(200,30,30,0.08);
+  border-color: rgba(200,30,30,0.35);
+  color: #c01e1e;
+}
+
+html[data-theme='light'] .btn-chalk-outline {
+  color: #1a2e10;
+  border-color: rgba(26,46,16,0.4);
+}
+html[data-theme='light'] .btn-chalk-outline:hover:not(:disabled) {
+  border-color: rgba(26,46,16,0.75);
+  background: rgba(26,46,16,0.05);
+}
+
+html[data-theme='light'] .chalk-divider {
+  background: linear-gradient(to right, transparent, rgba(0,0,0,0.12) 10%, rgba(0,0,0,0.12) 90%, transparent);
+}
+
+html[data-theme='light'] .tab-note-inactive {
+  background: rgba(0,0,0,0.05);
+  color: #5a6272;
+}
+html[data-theme='light'] .tab-note-inactive:hover {
+  background: rgba(0,0,0,0.08);
+  color: #1a1a1a;
+}
+
+html[data-theme='light'] .scrollbar-thin {
+  scrollbar-color: rgba(122,95,0,0.3) transparent;
+}
+html[data-theme='light'] .scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(122,95,0,0.3);
+}
+
+/* ── Mobile-first layout helpers ──────────────────────────────────────────── */
+@media (max-width: 640px) {
+  body {
+    margin: 8px;
+    border-width: 8px;
+  }
 }

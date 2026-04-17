@@ -1,42 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, FileText, Search, X, ExternalLink, Briefcase, Building2, Upload } from 'lucide-react'
+import { X, ExternalLink, Briefcase, Building2, Upload, Search } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import { useMatchJobs } from '../hooks/useJobs'
+import VerificationBanner from '../components/VerificationBanner'
+import AppNav from '../components/AppNav'
 import toast from 'react-hot-toast'
-
-// ── Nav ───────────────────────────────────────────────────────────────────────
-function AppNav({ user, onLogout }) {
-  return (
-    <header className="sticky top-0 z-40 board-frame">
-      <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-1.5">
-            <MapPin size={18} style={{ color: '#e63946' }} />
-            <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
-          </Link>
-          <span className="text-chalk-dim opacity-30">|</span>
-          <Link to="/app" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <FileText size={14} /> Optimizer
-          </Link>
-          <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <FileText size={14} /> Build CV
-          </Link>
-          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LayoutDashboard size={14} /> History
-          </Link>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="credit-badge">📌 {user?.credits ?? 0} credits</div>
-          {user?.email && <span className="text-sm text-chalk-dim opacity-60 hidden sm:block font-sans">{user.email}</span>}
-          <button onClick={onLogout} className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LogOut size={14} /><span className="hidden sm:inline">Leave</span>
-          </button>
-        </div>
-      </div>
-    </header>
-  )
-}
 
 // ── Country options ───────────────────────────────────────────────────────────
 const COUNTRIES = [
@@ -357,6 +325,7 @@ export default function JobMatchPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <AppNav user={user} onLogout={logout} />
+      {user && !user.email_verified && <VerificationBanner email={user.email} />}
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-10">
 

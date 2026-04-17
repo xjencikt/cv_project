@@ -73,6 +73,15 @@ async def create_checkout_session(
     }
 
 
+async def cancel_subscription_at_period_end(subscription_id: str) -> dict:
+    """Set a subscription to cancel at the end of the current billing period."""
+    subscription = stripe.Subscription.modify(
+        subscription_id,
+        cancel_at_period_end=True,
+    )
+    return dict(subscription)
+
+
 async def handle_webhook_event(payload: bytes, sig_header: str) -> dict:
     """Verify and parse an incoming Stripe webhook event.
 

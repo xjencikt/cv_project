@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { ThemeProvider } from './context/ThemeContext'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import AuthCallback from './pages/AuthCallback'
@@ -8,6 +9,11 @@ import Dashboard from './components/Dashboard'
 import CVBuilderPage from './pages/CVBuilderPage'
 import JobMatchPage from './pages/JobMatchPage'
 import ProfilePage from './pages/ProfilePage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
+import TermsPage from './pages/TermsPage'
+import PrivacyPage from './pages/PrivacyPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 // ── Protected route wrapper ──────────────────────────────────────────────────
 function ProtectedRoute({ children }) {
@@ -43,6 +49,7 @@ export default function App() {
   const location = useLocation()
 
   return (
+    <ThemeProvider>
     <AnimatePresence mode="wait">
       <motion.div
         key={location.pathname}
@@ -96,9 +103,15 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </motion.div>
     </AnimatePresence>
+    </ThemeProvider>
   )
 }

@@ -116,13 +116,20 @@ function LoginForm() {
         />
       </div>
 
-      <PasswordInput
-        id="login-password"
-        label="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Your password"
-      />
+      <div>
+        <PasswordInput
+          id="login-password"
+          label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Your password"
+        />
+        <div className="flex justify-end mt-1">
+          <Link to="/forgot-password" className="text-xs hover:underline" style={{ color: '#8a5c10' }}>
+            Forgot password?
+          </Link>
+        </div>
+      </div>
 
       <label className="flex items-center gap-2 cursor-pointer select-none -mt-1">
         <input

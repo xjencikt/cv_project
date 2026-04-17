@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { MapPin, LayoutDashboard, LogOut, FileText, Search, User } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import UploadForm from '../components/UploadForm'
 import ResultsView from '../components/ResultsView'
 import PricingModal from '../components/PricingModal'
+import VerificationBanner from '../components/VerificationBanner'
+import AppNav from '../components/AppNav'
 
 // ── Pushpin ───────────────────────────────────────────────────────────────────
 function Pin({ color = 'red' }) {
@@ -22,62 +22,6 @@ function Pin({ color = 'red' }) {
       <div className="w-2.5 h-2.5 rounded-full"
         style={{ background: 'radial-gradient(circle at 40% 40%, rgba(255,255,255,0.6), rgba(255,255,255,0.1))' }} />
     </div>
-  )
-}
-
-// ── Board top nav ─────────────────────────────────────────────────────────────
-function AppNav({ user, onLogout }) {
-  const credits = user?.credits ?? 0
-
-  return (
-    <header className="sticky top-0 z-40 board-frame">
-      <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-
-        <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-1.5">
-            <MapPin size={18} style={{ color: '#e63946' }} />
-            <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
-          </Link>
-          <span className="text-chalk-dim opacity-30">|</span>
-          <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <FileText size={14} />
-            Build CV
-          </Link>
-          <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <Search size={14} /> Find jobs
-          </Link>
-          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LayoutDashboard size={14} />
-            History
-          </Link>
-          <Link to="/profile" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <User size={14} />
-            Profile
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Credits badge */}
-          <div className={`credit-badge ${credits <= 0 ? 'credit-badge-empty' : ''}`}>
-            📌 {credits} credit{credits !== 1 ? 's' : ''} left
-          </div>
-
-          {user?.email && (
-            <span className="text-sm text-chalk-dim opacity-60 hidden sm:block font-sans">{user.email}</span>
-          )}
-
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans"
-            aria-label="Logout"
-          >
-            <LogOut size={14} />
-            <span className="hidden sm:inline">Leave</span>
-          </button>
-        </div>
-      </div>
-    </header>
   )
 }
 
@@ -115,6 +59,7 @@ export default function AppPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <AppNav user={user} onLogout={logout} />
+      {user && !user.email_verified && <VerificationBanner email={user.email} />}
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-12">
 
@@ -171,7 +116,7 @@ export default function AppPage() {
         </div>
       </main>
 
-      {showPricing && <PricingModal onClose={() => setShowPricing(false)} />}
+      {showPricing && <PricingModal onClose={() => setShowPricing(false)} user={user} />}
     </div>
   )
 }

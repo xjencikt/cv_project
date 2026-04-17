@@ -41,6 +41,15 @@ async def create_checkout(
     db: AsyncSession = Depends(get_db),
 ):
     """Create a Stripe Checkout Session and return the redirect URL."""
+    if not current_user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "email_not_verified",
+                "message": "Please verify your email address before making a purchase.",
+            },
+        )
+
     if body.product == "payg":
         price_id = settings.STRIPE_PRICE_ID_PAYG
         mode = "payment"
@@ -49,7 +58,7 @@ async def create_checkout(
         mode = "subscription"
 
     success_url = f"{settings.FRONTEND_URL}/dashboard?payment=success"
-    cancel_url = f"{settings.FRONTEND_URL}/pricing?payment=cancelled"
+    cancel_url = f"{settings.FRONTEND_URL}/profile?payment=cancelled"
 
     session = await stripe_service.create_checkout_session(
         user_id=str(current_user.id),
@@ -149,8 +158,12 @@ async def stripe_webhook(
             logger.info("Added 10 credits to user %s", user_id_str)
 
         elif mode == "subscription":
-            # Pro subscription
+            # Pro subscription — store subscription ID and clear any pending cancellation
             user.plan = "pro"
+            user.subscription_ends_at = None
+            subscription_id = session_obj.get("subscription")
+            if subscription_id:
+                user.stripe_subscription_id = subscription_id
             db.add(user)
 
             payment = Payment(
@@ -160,7 +173,7 @@ async def stripe_webhook(
                 stripe_id=stripe_session_id,
             )
             db.add(payment)
-            logger.info("Set plan=pro for user %s", user_id_str)
+            logger.info("Set plan=pro for user %s (sub=%s)", user_id_str, subscription_id)
 
         # Store Stripe customer ID if provided
         customer_id = session_obj.get("customer")
@@ -168,4 +181,63 @@ async def stripe_webhook(
             user.stripe_customer_id = customer_id
             db.add(user)
 
+    elif event_type == "customer.subscription.deleted":
+        # Subscription fully expired — downgrade to free
+        subscription_id = event_data.get("id")
+        if subscription_id:
+            result = await db.execute(
+                select(User).where(User.stripe_subscription_id == subscription_id)
+            )
+            user = result.scalar_one_or_none()
+            if user:
+                user.plan = "free"
+                user.stripe_subscription_id = None
+                user.subscription_ends_at = None
+                db.add(user)
+                logger.info("Downgraded user %s to free (sub %s deleted)", str(user.id), subscription_id)
+
     return {"status": "ok"}
+
+
+@router.post("/cancel-subscription", status_code=status.HTTP_200_OK)
+async def cancel_subscription(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Cancel the Pro subscription at end of current billing period."""
+    if current_user.plan != "pro":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No active Pro subscription to cancel.",
+        )
+    if not current_user.stripe_subscription_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No Stripe subscription found. Contact support.",
+        )
+    if current_user.subscription_ends_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Subscription is already scheduled for cancellation.",
+        )
+
+    subscription = await stripe_service.cancel_subscription_at_period_end(
+        current_user.stripe_subscription_id
+    )
+
+    # Record when access ends
+    import datetime as _dt
+    cancel_at = subscription.get("current_period_end")
+    if cancel_at:
+        current_user.subscription_ends_at = _dt.datetime.fromtimestamp(
+            cancel_at, tz=_dt.timezone.utc
+        )
+        db.add(current_user)
+        logger.info(
+            "Subscription %s set to cancel at %s for user %s",
+            current_user.stripe_subscription_id,
+            current_user.subscription_ends_at,
+            str(current_user.id),
+        )
+
+    return {"ends_at": current_user.subscription_ends_at}

@@ -1,7 +1,10 @@
-import { Suspense, lazy, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { MapPin, Coins, LogOut, Calendar, ChevronRight, Sparkles, Loader2, FileText, Search, Briefcase, ExternalLink } from 'lucide-react'
+import { Suspense, lazy, useState, useEffect } from 'react'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import { Calendar, ChevronRight, Sparkles, Loader2, Briefcase, ExternalLink, FileText, Search } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
+import VerificationBanner from './VerificationBanner'
+import AppNav from './AppNav'
 import { useOptimizationHistory, useOptimization } from '../hooks/useOptimize'
 import { useCVPolishHistory, useCVPolishDetail } from '../hooks/useCVHistory'
 import { useJobHistory, useJobHistoryDetail } from '../hooks/useJobHistory'
@@ -270,49 +273,30 @@ export default function Dashboard() {
   const { data: cvPolishes, isLoading: loadingCV } = useCVPolishHistory()
   const { data: jobSearches, isLoading: loadingJobs } = useJobHistory()
   const logout = useLogout()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const payment = searchParams.get('payment')
+    if (payment === 'success') {
+      toast.success('Payment successful! Your account has been updated.', { duration: 5000 })
+      setSearchParams({}, { replace: true })
+    }
+  }, [])
 
   const [tab, setTab] = useState('cv')
   const [selectedOptId, setSelectedOptId] = useState(null)
   const [selectedCVId, setSelectedCVId] = useState(null)
   const [selectedJobId, setSelectedJobId] = useState(null)
 
-  const credits = user?.credits ?? 0
   const optItems = optimizations ?? []
   const cvItems  = cvPolishes ?? []
   const jobItems = jobSearches ?? []
 
   return (
     <div className="min-h-screen">
-      {/* Nav */}
-      <header className="sticky top-0 z-40 board-frame">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-1.5">
-              <MapPin size={18} style={{ color: '#e63946' }} />
-              <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
-            </Link>
-            <span className="text-chalk-dim opacity-30">|</span>
-            <Link to="/app" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-              <Sparkles size={13} />Optimizer
-            </Link>
-            <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-              <FileText size={13} />Build CV
-            </Link>
-            <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-              <Search size={13} />Find jobs
-            </Link>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className={`credit-badge ${credits < 1 ? 'credit-badge-empty' : ''}`}>
-              <Coins size={13} />{credits} credit{credits !== 1 ? 's' : ''}
-            </div>
-            <button type="button" onClick={logout}
-              className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-              <LogOut size={14} />Leave
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppNav user={user} onLogout={logout} />
+      {user && !user.email_verified && <VerificationBanner email={user.email} />}
 
       <main className="max-w-6xl mx-auto px-6 py-10">
         <h1 className="font-chalk text-4xl font-bold chalk-text mb-2">History 📋</h1>

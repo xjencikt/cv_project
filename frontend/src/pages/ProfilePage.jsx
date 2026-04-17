@@ -1,13 +1,13 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import {
-  MapPin, LogOut, FileText, Search, LayoutDashboard,
-  User, Shield, CreditCard, Eye, EyeOff, Loader2, AlertTriangle,
-} from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { User, Shield, CreditCard, Eye, EyeOff, Loader2, AlertTriangle } from 'lucide-react'
 import { useCurrentUser, useLogout } from '../hooks/useAuth'
 import PricingModal from '../components/PricingModal'
+import VerificationBanner from '../components/VerificationBanner'
+import AppNav from '../components/AppNav'
 import apiClient from '../api/client'
 import toast from 'react-hot-toast'
+import { useQueryClient } from '@tanstack/react-query'
 
 // ── Pushpin ───────────────────────────────────────────────────────────────────
 function Pin({ color = 'red' }) {
@@ -25,50 +25,6 @@ function Pin({ color = 'red' }) {
       <div className="w-2.5 h-2.5 rounded-full"
         style={{ background: 'radial-gradient(circle at 40% 40%, rgba(255,255,255,0.6), rgba(255,255,255,0.1))' }} />
     </div>
-  )
-}
-
-// ── Nav (same structure as AppPage) ──────────────────────────────────────────
-function AppNav({ user, onLogout }) {
-  const credits = user?.credits ?? 0
-  return (
-    <header className="sticky top-0 z-40 board-frame">
-      <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-1.5">
-            <MapPin size={18} style={{ color: '#e63946' }} />
-            <span className="font-chalk text-xl font-bold chalk-text">TackBoard</span>
-          </Link>
-          <span className="text-chalk-dim opacity-30">|</span>
-          <Link to="/cv" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <FileText size={14} /> Build CV
-          </Link>
-          <Link to="/jobs" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <Search size={14} /> Find jobs
-          </Link>
-          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans">
-            <LayoutDashboard size={14} /> History
-          </Link>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className={`credit-badge ${credits <= 0 ? 'credit-badge-empty' : ''}`}>
-            📌 {credits} credit{credits !== 1 ? 's' : ''} left
-          </div>
-          {user?.email && (
-            <span className="text-sm text-chalk-dim opacity-60 hidden sm:block font-sans">{user.email}</span>
-          )}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex items-center gap-1.5 text-sm text-chalk-dim hover:text-chalk transition-colors font-sans"
-            aria-label="Logout"
-          >
-            <LogOut size={14} />
-            <span className="hidden sm:inline">Leave</span>
-          </button>
-        </div>
-      </div>
-    </header>
   )
 }
 
@@ -218,9 +174,31 @@ function AccountTab({ user }) {
 }
 
 // ── Tab: Plan & Usage ─────────────────────────────────────────────────────────
-function PlanTab({ user, onUpgrade }) {
+function PlanTab({ user, onUpgrade, onUserRefresh }) {
   const credits = user?.credits ?? 0
   const plan = user?.plan ?? 'free'
+  const endsAt = user?.subscription_ends_at ? new Date(user.subscription_ends_at) : null
+  const isCancelling = plan === 'pro' && endsAt !== null
+
+  const [cancelLoading, setCancelLoading] = useState(false)
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+
+  const handleCancel = async () => {
+    setCancelLoading(true)
+    try {
+      await apiClient.post('/api/payments/cancel-subscription')
+      toast.success('Subscription cancelled. You keep Pro access until the end of your billing period.')
+      setShowCancelConfirm(false)
+      onUserRefresh()
+    } catch (err) {
+      const msg = err?.response?.data?.detail || 'Failed to cancel. Please try again.'
+      toast.error(msg)
+    } finally {
+      setCancelLoading(false)
+    }
+  }
+
+  const fmtDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
   return (
     <div className="flex flex-col gap-8">
@@ -238,10 +216,63 @@ function PlanTab({ user, onUpgrade }) {
             </button>
           )}
         </div>
-        {plan === 'pro' && (
+        {plan === 'pro' && !isCancelling && (
           <p className="mt-3 text-sm font-sans" style={{ color: '#1a8c5c' }}>
             You have unlimited optimizations on the Pro plan.
           </p>
+        )}
+        {isCancelling && (
+          <div
+            className="mt-3 px-4 py-3 rounded-lg text-sm font-sans"
+            style={{ background: 'rgba(200,137,10,0.08)', border: '1px solid rgba(200,137,10,0.3)', color: '#7a5500' }}
+          >
+            Your Pro subscription is cancelled. You keep full access until{' '}
+            <strong>{fmtDate(endsAt)}</strong>, then you move to the free plan.
+            No further charges will be made.
+          </div>
+        )}
+
+        {/* Cancel subscription */}
+        {plan === 'pro' && !isCancelling && (
+          <div className="mt-5">
+            {!showCancelConfirm ? (
+              <button
+                type="button"
+                onClick={() => setShowCancelConfirm(true)}
+                className="text-sm font-sans underline underline-offset-2 transition-opacity hover:opacity-70"
+                style={{ color: '#c0392b' }}
+              >
+                Cancel subscription
+              </button>
+            ) : (
+              <div
+                className="rounded-lg p-4 max-w-sm"
+                style={{ background: 'rgba(192,57,43,0.06)', border: '1px dashed rgba(192,57,43,0.35)' }}
+              >
+                <p className="text-sm font-sans mb-3" style={{ color: '#7a3020' }}>
+                  You'll keep Pro access until the end of your current billing period. After that, no more charges.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    disabled={cancelLoading}
+                    className="btn-chalk px-4 py-1.5 text-sm"
+                    style={{ background: 'rgba(192,57,43,0.85)' }}
+                  >
+                    {cancelLoading ? <><Loader2 size={14} className="animate-spin" /> Cancelling…</> : 'Yes, cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelConfirm(false)}
+                    className="btn-chalk-outline px-4 py-1.5 text-sm"
+                  >
+                    Keep Pro
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -268,7 +299,17 @@ function PlanTab({ user, onUpgrade }) {
 
         {plan !== 'pro' && (
           <div className="flex gap-3 flex-wrap">
-            <button type="button" onClick={onUpgrade} className="btn-chalk-outline px-4 py-2 text-sm">
+            <button type="button" onClick={onUpgrade}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded font-sans text-sm font-medium transition-all duration-150"
+              style={{
+                background: 'transparent',
+                color: '#5a3e10',
+                border: '2px dashed #b8a060',
+                boxShadow: 'none',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(184,160,96,0.1)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+            >
               💳 Buy 10 credits — $4
             </button>
             <button type="button" onClick={onUpgrade} className="btn-chalk px-4 py-2 text-sm">
@@ -297,7 +338,7 @@ function PlanTab({ user, onUpgrade }) {
             </thead>
             <tbody>
               {[
-                ['Resume optimization', '2 credits', '$0.40/use', '✓ Unlimited'],
+                ['Resume optimization', '3 credits', '$0.40/use', '✓ Unlimited'],
                 ['ATS score', '✓', '✓', '✓'],
                 ['Cover letter gen', '✓', '✓', '✓'],
                 ['CV builder + polish', '✓', '✓', '✓'],
@@ -457,8 +498,18 @@ const TABS = [
 export default function ProfilePage() {
   const { data: user, isLoading } = useCurrentUser()
   const logout = useLogout()
+  const queryClient = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState('account')
   const [showPricing, setShowPricing] = useState(false)
+
+  useEffect(() => {
+    const payment = searchParams.get('payment')
+    if (payment === 'cancelled') {
+      toast('Payment cancelled — no charge made.', { icon: 'ℹ️' })
+      setSearchParams({}, { replace: true })
+    }
+  }, [])
 
   if (isLoading) {
     return (
@@ -471,6 +522,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen flex flex-col">
       <AppNav user={user} onLogout={logout} />
+      {user && !user.email_verified && <VerificationBanner email={user.email} />}
 
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-12">
 
@@ -517,14 +569,14 @@ export default function ProfilePage() {
           <Pin color={activeTab === 'account' ? 'blue' : activeTab === 'plan' ? 'green' : 'red'} />
           <div className="paper-card-clean shadow-paper-lg" style={{ transform: 'rotate(0.2deg)' }}>
             {activeTab === 'account' && <AccountTab user={user} />}
-            {activeTab === 'plan'    && <PlanTab user={user} onUpgrade={() => setShowPricing(true)} />}
+            {activeTab === 'plan'    && <PlanTab user={user} onUpgrade={() => setShowPricing(true)} onUserRefresh={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />}
             {activeTab === 'privacy' && <PrivacyTab user={user} />}
           </div>
         </div>
 
       </main>
 
-      {showPricing && <PricingModal onClose={() => setShowPricing(false)} />}
+      {showPricing && <PricingModal onClose={() => setShowPricing(false)} user={user} />}
     </div>
   )
 }

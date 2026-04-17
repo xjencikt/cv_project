@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import String, Integer, DateTime, Enum as SAEnum
+from sqlalchemy import Boolean, String, Integer, DateTime, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -31,7 +31,7 @@ class User(Base):
         String(255),
         nullable=True,
     )
-    credits: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    credits: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
     plan: Mapped[str] = mapped_column(
         SAEnum("free", "payg", "pro", name="plan_enum"),
         nullable=False,
@@ -41,6 +41,35 @@ class User(Base):
         String(255),
         nullable=True,
         unique=True,
+    )
+    email_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+    verification_token: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    verification_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    stripe_subscription_id: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    subscription_ends_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    reset_token: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
