@@ -14,7 +14,15 @@ def _get_async_url(url: str) -> str:
     return url
 
 
-ASYNC_DATABASE_URL = _get_async_url(settings.DATABASE_URL)
+def _strip_sslmode(url: str) -> tuple[str, bool]:
+    """Remove sslmode=require from URL (asyncpg uses connect_args instead)."""
+    ssl_required = "sslmode=require" in url
+    url = url.replace("?sslmode=require", "").replace("&sslmode=require", "")
+    return url, ssl_required
+
+
+_raw_url = _get_async_url(settings.DATABASE_URL)
+ASYNC_DATABASE_URL, _ssl_required = _strip_sslmode(_raw_url)
 
 engine = create_async_engine(
     ASYNC_DATABASE_URL,
@@ -22,6 +30,7 @@ engine = create_async_engine(
     pool_pre_ping=True,
     pool_size=10,
     max_overflow=20,
+    connect_args={"ssl": "require"} if _ssl_required else {},
 )
 
 AsyncSessionLocal = async_sessionmaker(
